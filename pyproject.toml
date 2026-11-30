@@ -83,3 +83,13 @@ omit = [
 addopts = "--verbose"
 pythonpath = ["backend"]
 testpaths = ["backend/tests"]
+
+[tool.mypy]
+files = ["backend"]
+mypy_path = "backend"
+explicit_package_bases = true
+strict = true
+exclude = ["^build/"]
+
+[tool.ruff]
+include = ["backend/**/*.py"]

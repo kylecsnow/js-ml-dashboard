@@ -14,8 +14,8 @@ echo '
 
 '
 
-echo 'Running `ruff check .`'
-if ! ruff check .; then
+echo 'Running `ruff check backend`'
+if ! ruff check backend; then
     >&2 echo "failed ruff check"
     status=1
 fi
@@ -26,8 +26,8 @@ echo '
 
 '
 
-echo 'Running `mypy --strict .`'
-if ! mypy --strict .; then
+echo 'Running `mypy`'
+if ! mypy; then
     >&2 echo "failed mypy"
     status=1
 fi

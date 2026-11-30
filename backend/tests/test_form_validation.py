@@ -10,8 +10,8 @@ def _group(name, lo, hi, ingredients, min_count=None, max_count=None):
         "min_ingredients": min_count,
         "max_ingredients": max_count,
         "ingredients": [
-            {"name": n, "min": str(l), "max": str(h), "required": r}
-            for (n, l, h, r) in ingredients
+            {"name": name, "min": str(low), "max": str(high), "required": required}
+            for (name, low, high, required) in ingredients
         ],
     }
 
