@@ -1,3 +1,4 @@
+import pytest
 from unittest.mock import MagicMock
 
 from fastapi import HTTPException
@@ -7,7 +8,7 @@ from chat.evals.scorers import score_case
 from chat.form_contracts import ChatReply
 
 
-def test_run_eval_retries_429(monkeypatch):
+def test_run_eval_retries_429(monkeypatch: pytest.MonkeyPatch) -> None:
     graph = MagicMock()
     graph.invoke.side_effect = [
         HTTPException(
@@ -51,7 +52,7 @@ def test_run_eval_retries_429(monkeypatch):
     assert graph.invoke.call_count == 2
 
 
-def test_run_case_persists_validation_error_log():
+def test_run_case_persists_validation_error_log() -> None:
     graph = MagicMock()
     graph.invoke.return_value = {
         "reply": ChatReply(
@@ -83,7 +84,7 @@ def test_run_case_persists_validation_error_log():
     ]
 
 
-def test_score_require_citations_accepts_title_brackets():
+def test_score_require_citations_accepts_title_brackets() -> None:
     case = {
         "id": "cite-photoinitiator-claims",
         "expect": {"require_citations": True, "citations_subset": True},

@@ -50,12 +50,12 @@ def fig2img(
 
 
 ### D-dimensional sigmoid function with the given set of D coefficients:
-def sigmoid(input_row, coefs):
+def sigmoid(input_row: np.ndarray, coefs: np.ndarray) -> Any:
     value = 1 / (1 + np.exp(-1 * np.matmul(input_row, coefs)))
     return value
 
 
-def wide_to_compact_format(df: DataFrame):
+def wide_to_compact_format(df: DataFrame) -> DataFrame:
     """
     Convert formulation data from wide format to compact format.
 
@@ -92,7 +92,7 @@ def wide_to_compact_format(df: DataFrame):
     return result_df
 
 
-def compact_to_wide_format(df):
+def compact_to_wide_format(df: DataFrame) -> DataFrame:
     """
     Convert formulation data from compact format to wide format.
 
@@ -362,7 +362,7 @@ def gibbs_sample_formulation_space(
     min_ingredients_per_formulation: Optional[int] = None,
     max_ingredients_per_formulation: Optional[int] = None,
     required: Optional[List[bool]] = None,
-):
+) -> np.ndarray:
     """
     Generate samples of ingredient formulations using Gibbs sampling.
 
@@ -483,7 +483,7 @@ def gibbs_sample_formulation_space(
             return np.concatenate([required_indices, extra_indices])
         return required_indices.copy()
 
-    def initialize_formulation():
+    def initialize_formulation() -> np.ndarray:
         current = np.zeros(n_ingredients)
 
         # Randomly select how many ingredients to use
@@ -756,7 +756,7 @@ def group_aware_sample_formulation_space(
     group_constraints: Optional[List[Tuple[float, float]]] = None,
     group_min_counts: Optional[List[int]] = None,
     group_max_counts: Optional[List[int]] = None,
-):
+) -> np.ndarray:
     """
     Generate samples of ingredient formulations using a hierarchical (group-aware) sampler.
 
@@ -1052,16 +1052,16 @@ def group_aware_sample_formulation_space(
 
 
 def build_synthetic_demo_dataset(
-    inputs=5,
-    outputs=1,
-    num_rows=10,
-    noise=0,
-    coefs=None,
-    output_format="compact",
+    inputs: int | dict[str, Any] = 5,
+    outputs: int | dict[str, Any] = 1,
+    num_rows: int = 10,
+    noise: float = 0,
+    coefs: np.ndarray | None = None,
+    output_format: str = "compact",
     min_ingredients_per_formulation: Optional[int] = None,
     max_ingredients_per_formulation: Optional[int] = None,
-    formulation_groups: Optional[List[dict]] = None,
-):
+    formulation_groups: Optional[List[dict[str, Any]]] = None,
+) -> tuple[DataFrame, DataFrame]:
 
     if isinstance(inputs, int):
         num_inputs = inputs

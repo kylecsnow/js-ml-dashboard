@@ -1,5 +1,10 @@
-from langchain_core.messages import AIMessage
+from typing import Any, Self
+
 import json
+
+import pytest
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
 
 from chat.chat_agent import (
     MAX_VALIDATION_ATTEMPTS,
@@ -22,25 +27,27 @@ from chat.form_contracts import ChatReply, FormUpdates, parse_chat_reply
 from chat.form_validation import validate_form_updates
 
 
-def test_search_prompt_does_not_request_json():
+def test_search_prompt_does_not_request_json() -> None:
     assert "JSON" not in SEARCH_PROMPT
     assert "web_search" in SEARCH_PROMPT
 
 
-def test_chat_provider_defaults_to_groq(monkeypatch):
+def test_chat_provider_defaults_to_groq(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("CHAT_PROVIDER", raising=False)
     monkeypatch.delenv("CHAT_MODEL", raising=False)
     assert chat_provider() == "groq"
     assert chat_model() == "openai/gpt-oss-120b"
 
 
-def test_chat_model_override_keeps_selected_provider(monkeypatch):
+def test_chat_model_override_keeps_selected_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("CHAT_PROVIDER", "groq")
     monkeypatch.setenv("CHAT_MODEL", "llama-3.3-70b-versatile")
     monkeypatch.setenv("GROQ_API_KEY", "test-groq-key")
 
     class _Groq:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs: Any) -> None:
             self.kwargs = kwargs
 
     monkeypatch.setattr("chat.chat_agent.ChatGroq", _Groq)
@@ -51,13 +58,15 @@ def test_chat_model_override_keeps_selected_provider(monkeypatch):
     assert llm.kwargs["groq_api_key"] == "test-groq-key"
 
 
-def test_openai_provider_uses_its_key_and_model(monkeypatch):
+def test_openai_provider_uses_its_key_and_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("CHAT_PROVIDER", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
     monkeypatch.setenv("CHAT_MODEL", "gpt-4.1")
 
     class _OpenAI:
-        def __init__(self, **kwargs):
+        def __init__(self, **kwargs: Any) -> None:
             self.kwargs = kwargs
 
     monkeypatch.setattr("chat.chat_agent.ChatOpenAI", _OpenAI)
@@ -68,24 +77,26 @@ def test_openai_provider_uses_its_key_and_model(monkeypatch):
     assert llm.kwargs["api_key"] == "test-openai-key"
 
 
-def test_openai_provider_uses_default_model_when_unset(monkeypatch):
+def test_openai_provider_uses_default_model_when_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setenv("CHAT_PROVIDER", "openai")
     monkeypatch.delenv("CHAT_MODEL", raising=False)
     assert chat_model() == "gpt-4.1-mini"
 
 
-def test_openai_provider_requires_openai_key(monkeypatch):
+def test_openai_provider_requires_openai_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CHAT_PROVIDER", "openai")
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     assert chat_api_key_error() == "OPENAI_API_KEY environment variable is not set."
 
 
-def test_unknown_provider_is_rejected(monkeypatch):
+def test_unknown_provider_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CHAT_PROVIDER", "anthropic")
     assert "Unknown CHAT_PROVIDER" in (chat_api_key_error() or "")
 
 
-def test_compact_history_keeps_recent_messages():
+def test_compact_history_keeps_recent_messages() -> None:
     history = [
         {"role": "user", "content": "first"},
         {"role": "assistant", "content": "ok"},
@@ -96,7 +107,7 @@ def test_compact_history_keeps_recent_messages():
     assert [m["content"] for m in compacted] == ["second", "done"]
 
 
-def test_chat_reply_model_validate_accepts_group_sum_aliases():
+def test_chat_reply_model_validate_accepts_group_sum_aliases() -> None:
     reply = ChatReply.model_validate(
         {
             "message": "Configured DLP resins.",
@@ -125,7 +136,7 @@ def test_chat_reply_model_validate_accepts_group_sum_aliases():
     assert group.max == "0.7"
 
 
-def test_parse_chat_reply_unescapes_literal_newlines_in_message():
+def test_parse_chat_reply_unescapes_literal_newlines_in_message() -> None:
     reply = parse_chat_reply(
         {
             "message": "Good photoinitiator.\\n\\nBad photoinitiator.",
@@ -137,7 +148,7 @@ def test_parse_chat_reply_unescapes_literal_newlines_in_message():
     assert "\\n" not in reply.message
 
 
-def test_parse_chat_reply_accepts_group_sum_aliases():
+def test_parse_chat_reply_accepts_group_sum_aliases() -> None:
     reply = parse_chat_reply(
         {
             "message": "Configured DLP resins.",
@@ -166,7 +177,7 @@ def test_parse_chat_reply_accepts_group_sum_aliases():
     assert group.max == "0.7"
 
 
-def test_parse_chat_reply_recovers_include_raw_content_blocks():
+def test_parse_chat_reply_recovers_include_raw_content_blocks() -> None:
     payload = {
         "message": "Configured DLP resins.",
         "form_changes_intended": True,
@@ -205,7 +216,7 @@ def test_parse_chat_reply_recovers_include_raw_content_blocks():
     assert group.max == "0.7"
 
 
-def test_group_sum_alias_updates_pass_form_validation():
+def test_group_sum_alias_updates_pass_form_validation() -> None:
     reply = parse_chat_reply(
         {
             "message": "Configured DLP resins.",
@@ -245,7 +256,7 @@ def test_group_sum_alias_updates_pass_form_validation():
     assert validate_form_updates({}, reply.form_updates) == []
 
 
-def test_payload_from_parse_error_recovers_embedded_json():
+def test_payload_from_parse_error_recovers_embedded_json() -> None:
     exc = ValueError(
         'Failed to parse ChatReply from completion {"message": "ok", '
         '"form_changes_intended": true, "form_updates": null}. Got: 1 validation error'
@@ -253,14 +264,14 @@ def test_payload_from_parse_error_recovers_embedded_json():
     assert _payload_from_parse_error(exc)["message"] == "ok"
 
 
-def test_normalize_num_coerces_equivalent_numbers():
+def test_normalize_num_coerces_equivalent_numbers() -> None:
     assert _normalize_num(0) == "0.0"
     assert _normalize_num("0.0") == "0.0"
     assert _normalize_num("3") == "3.0"
     assert _normalize_num("abc") == "abc"
 
 
-def test_strip_unchanged_updates_prunes_to_none_when_identical():
+def test_strip_unchanged_updates_prunes_to_none_when_identical() -> None:
     form_state = {
         "general_inputs": [{"name": "Temp", "min": "20", "max": "80", "units": "C"}],
         "formulation_groups": [
@@ -307,7 +318,7 @@ def test_strip_unchanged_updates_prunes_to_none_when_identical():
     assert strip_unchanged_updates(form_state, incoming) is None
 
 
-def test_normalize_formulation_groups_includes_counts_and_required():
+def test_normalize_formulation_groups_includes_counts_and_required() -> None:
     items = [
         {
             "name": "Base",
@@ -341,7 +352,7 @@ def test_normalize_formulation_groups_includes_counts_and_required():
     ]
 
 
-def test_strip_unchanged_updates_detects_required_toggle_change():
+def test_strip_unchanged_updates_detects_required_toggle_change() -> None:
     form_state = {
         "formulation_groups": [
             {
@@ -393,7 +404,7 @@ def test_strip_unchanged_updates_detects_required_toggle_change():
     assert cleaned == incoming
 
 
-def test_merge_form_update_dicts_keeps_omitted_sections():
+def test_merge_form_update_dicts_keeps_omitted_sections() -> None:
     previous = {
         "general_inputs": [{"name": "Temp", "min": "20", "max": "40", "units": "C"}],
         "formulation_groups": [{"name": "Monomer", "min": "0.6", "max": "0.95"}],
@@ -408,13 +419,13 @@ def test_merge_form_update_dicts_keeps_omitted_sections():
     assert merged["formulation_groups"] == incoming["formulation_groups"]
 
 
-def test_merge_form_update_dicts_does_not_resurrect_dropped_update():
+def test_merge_form_update_dicts_does_not_resurrect_dropped_update() -> None:
     previous = {"num_rows": 200}
     assert merge_form_update_dicts(previous, None) is None
     assert merge_form_update_dicts(previous, {}) == {}
 
 
-def test_validate_node_appends_errors_to_log_on_retry():
+def test_validate_node_appends_errors_to_log_on_retry() -> None:
     reply = ChatReply(
         message="Updated.",
         form_changes_intended=True,
@@ -442,7 +453,7 @@ def test_validate_node_appends_errors_to_log_on_retry():
     assert any("parentheses" in error.lower() for error in out["validation_error_log"])
 
 
-def test_strip_unchanged_updates_keeps_only_changed_fields():
+def test_strip_unchanged_updates_keeps_only_changed_fields() -> None:
     form_state = {
         "general_inputs": [{"name": "Temp", "min": "20", "max": "80", "units": "C"}],
         "noise": 0.025,
@@ -463,17 +474,17 @@ def test_strip_unchanged_updates_keeps_only_changed_fields():
 
 
 class _FakeLLM:
-    def __init__(self, responses: list):
+    def __init__(self, responses: list[Any]) -> None:
         self._responses = list(responses)
-        self.calls: list = []
+        self.calls: list[Any] = []
 
-    def bind_tools(self, tools):
+    def bind_tools(self, tools: Any) -> Self:
         return self
 
-    def with_structured_output(self, schema, **kwargs):
+    def with_structured_output(self, schema: Any, **kwargs: Any) -> Self:
         return self
 
-    def invoke(self, messages):
+    def invoke(self, messages: Any) -> Any:
         self.calls.append(messages)
         spec = (
             self._responses.pop(0) if len(self._responses) > 1 else self._responses[0]
@@ -483,12 +494,16 @@ class _FakeLLM:
         return spec
 
 
-def _patch_llms(monkeypatch, search, reply):
+def _patch_llms(
+    monkeypatch: pytest.MonkeyPatch, search: _FakeLLM, reply: _FakeLLM
+) -> None:
     monkeypatch.setattr("chat.chat_agent._search_llm", lambda: search)
     monkeypatch.setattr("chat.chat_agent._reply_llm", lambda: reply)
 
 
-def test_chat_dataset_generator_requires_api_key(client, monkeypatch):
+def test_chat_dataset_generator_requires_api_key(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("CHAT_PROVIDER", "groq")
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
     response = client.post(
@@ -503,7 +518,9 @@ def test_chat_dataset_generator_requires_api_key(client, monkeypatch):
     assert response.json()["detail"] == "GROQ_API_KEY environment variable is not set."
 
 
-def test_chat_dataset_generator_rejects_empty_message(client, monkeypatch):
+def test_chat_dataset_generator_rejects_empty_message(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     response = client.post(
         "/api/chat/dataset-generator",
@@ -514,8 +531,8 @@ def test_chat_dataset_generator_rejects_empty_message(client, monkeypatch):
 
 
 def test_chat_dataset_generator_ignores_updates_when_no_form_changes(
-    client, monkeypatch
-):
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     search = _FakeLLM([AIMessage(content="OK")])
     reply = _FakeLLM(
@@ -541,7 +558,9 @@ def test_chat_dataset_generator_ignores_updates_when_no_form_changes(
     assert response.json() == {"message": "Here is guidance only."}
 
 
-def test_chat_dataset_generator_returns_only_changed_form_updates(client, monkeypatch):
+def test_chat_dataset_generator_returns_only_changed_form_updates(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     search = _FakeLLM([AIMessage(content="OK")])
     reply = _FakeLLM(
@@ -581,8 +600,8 @@ def test_chat_dataset_generator_returns_only_changed_form_updates(client, monkey
 
 
 def test_chat_dataset_generator_runs_web_search_tool_when_requested(
-    client, monkeypatch
-):
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     fake_sources = [
         {
@@ -635,7 +654,9 @@ def test_chat_dataset_generator_runs_web_search_tool_when_requested(
     assert "Typical photoinitiator loading is low." not in str(reply.calls[0])
 
 
-def test_chat_dataset_generator_skips_tool_for_pure_form_edit(client, monkeypatch):
+def test_chat_dataset_generator_skips_tool_for_pure_form_edit(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     search = _FakeLLM([AIMessage(content="OK")])
     reply = _FakeLLM(
@@ -648,10 +669,15 @@ def test_chat_dataset_generator_skips_tool_for_pure_form_edit(client, monkeypatc
         ]
     )
     _patch_llms(monkeypatch, search, reply)
-    search_calls: list = []
+    search_calls: list[Any] = []
+
+    def _record_search(queries: Any) -> list[Any]:
+        search_calls.append(queries)
+        return []
+
     monkeypatch.setattr(
         "chat.chat_agent.search_chemistry_sources",
-        lambda queries: search_calls.append(queries) or [],
+        _record_search,
     )
 
     response = client.post(
@@ -670,7 +696,9 @@ def test_chat_dataset_generator_skips_tool_for_pure_form_edit(client, monkeypatc
     assert search_calls == []
 
 
-def test_chat_dataset_generator_retries_invalid_form_updates(client, monkeypatch):
+def test_chat_dataset_generator_retries_invalid_form_updates(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     invalid = ChatReply(
         message="Updated.",
@@ -735,7 +763,9 @@ def test_chat_dataset_generator_retries_invalid_form_updates(client, monkeypatch
     assert "validator" in feedback or "rejected" in feedback
 
 
-def test_chat_dataset_generator_keeps_omitted_sections_on_retry(client, monkeypatch):
+def test_chat_dataset_generator_keeps_omitted_sections_on_retry(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     invalid = ChatReply(
         message="Set up DLP.",
@@ -844,8 +874,8 @@ def test_chat_dataset_generator_keeps_omitted_sections_on_retry(client, monkeypa
 
 
 def test_chat_dataset_generator_drops_updates_when_validation_keeps_failing(
-    client, monkeypatch
-):
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     invalid = ChatReply(
         message="Updated.",
@@ -880,7 +910,9 @@ def test_chat_dataset_generator_drops_updates_when_validation_keeps_failing(
     assert len(reply.calls) == MAX_VALIDATION_ATTEMPTS
 
 
-def test_chat_dataset_generator_accepts_group_sum_min_max_aliases(client, monkeypatch):
+def test_chat_dataset_generator_accepts_group_sum_min_max_aliases(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     payload = {
         "message": "Configured DLP resins.",
@@ -951,7 +983,9 @@ def test_chat_dataset_generator_accepts_group_sum_min_max_aliases(client, monkey
     assert groups[1]["min"] == "0.3" and groups[1]["max"] == "0.7"
 
 
-def test_chat_dataset_generator_reports_malformed_json(client, monkeypatch):
+def test_chat_dataset_generator_reports_malformed_json(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     search = _FakeLLM([AIMessage(content="OK")])
     reply = _FakeLLM([ValueError("invalid JSON")])
@@ -965,7 +999,9 @@ def test_chat_dataset_generator_reports_malformed_json(client, monkeypatch):
     assert "invalid JSON" in response.json()["detail"]
 
 
-def test_chat_dataset_generator_rejects_wrong_typed_fields(client, monkeypatch):
+def test_chat_dataset_generator_rejects_wrong_typed_fields(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     search = _FakeLLM([AIMessage(content="OK")])
     reply = _FakeLLM(
@@ -985,7 +1021,7 @@ def test_chat_dataset_generator_rejects_wrong_typed_fields(client, monkeypatch):
     assert "malformed" in response.json()["detail"]
 
 
-def test_is_capacity_error_detects_tpm_413():
+def test_is_capacity_error_detects_tpm_413() -> None:
     class _Err(Exception):
         status_code = 413
 
@@ -993,13 +1029,15 @@ def test_is_capacity_error_detects_tpm_413():
     assert _is_capacity_error(ValueError("invalid JSON")) is False
 
 
-def test_chat_dataset_generator_does_not_retry_tpm_413(client, monkeypatch):
+def test_chat_dataset_generator_does_not_retry_tpm_413(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
 
     class _Err(Exception):
         status_code = 413
 
-        def __str__(self):
+        def __str__(self) -> str:
             return "tokens per minute (TPM): Limit 8000, Requested 10909"
 
     search = _FakeLLM([AIMessage(content="OK")])
@@ -1019,7 +1057,7 @@ def test_chat_dataset_generator_does_not_retry_tpm_413(client, monkeypatch):
     assert len(reply.calls) == 1
 
 
-def test_capacity_error_detail_reports_daily_limit_and_wait():
+def test_capacity_error_detail_reports_daily_limit_and_wait() -> None:
     detail = _capacity_error_detail(
         Exception("tokens per day exceeded. Please try again in 8m.")
     )

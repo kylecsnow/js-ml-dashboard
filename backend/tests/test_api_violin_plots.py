@@ -1,7 +1,10 @@
+from fastapi.testclient import TestClient
+import pytest
+from typing import Any
 import pandas as pd
 
 
-def _mock_metadata():
+def _mock_metadata() -> dict[str, Any]:
     return {
         "estimators_by_output": {
             "y_out": {"inputs_numerical": ["x_in"]},
@@ -9,7 +12,7 @@ def _mock_metadata():
     }
 
 
-def _mock_dataset():
+def _mock_dataset() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "y_out": [1.0, 2.0, 3.0],
@@ -18,7 +21,9 @@ def _mock_dataset():
     )
 
 
-def test_violin_plots_returns_plot_json_and_total_variables(client, monkeypatch):
+def test_violin_plots_returns_plot_json_and_total_variables(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "routers.models.get_model_and_metadata", lambda model_name: _mock_metadata()
     )
@@ -47,7 +52,9 @@ def test_violin_plots_returns_plot_json_and_total_variables(client, monkeypatch)
     assert payload["plot_data"]["data"][0]["type"] == "violin"
 
 
-def test_violin_plots_pagination_returns_one_trace(client, monkeypatch):
+def test_violin_plots_pagination_returns_one_trace(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "routers.models.get_model_and_metadata", lambda model_name: _mock_metadata()
     )

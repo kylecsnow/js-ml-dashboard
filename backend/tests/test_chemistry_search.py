@@ -1,3 +1,7 @@
+from typing import Self
+
+import pytest
+
 from chat.chemistry_search import (
     _domain_hint,
     _select_group_names_for_hint,
@@ -12,7 +16,7 @@ from chat.chemistry_search import (
 )
 
 
-def test_select_group_names_for_hint_skips_generic_roles():
+def test_select_group_names_for_hint_skips_generic_roles() -> None:
     groups = [
         "Water",
         "Milk Solids",
@@ -34,17 +38,17 @@ def test_select_group_names_for_hint_skips_generic_roles():
     ]
 
 
-def test_select_group_names_for_hint_uses_all_when_few_distinctive():
+def test_select_group_names_for_hint_uses_all_when_few_distinctive() -> None:
     groups = ["Monomer", "Photoinitiator", "Oligomer"]
     assert _select_group_names_for_hint(groups) == groups
 
 
-def test_select_group_names_for_hint_keeps_all_when_only_generic_names():
+def test_select_group_names_for_hint_keeps_all_when_only_generic_names() -> None:
     groups = ["Water", "Diluent", "Base"]
     assert _select_group_names_for_hint(groups) == groups
 
 
-def test_domain_hint_prefers_filename_over_groups():
+def test_domain_hint_prefers_filename_over_groups() -> None:
     hint = _domain_hint(
         {
             "filename": "ice_cream_emulsifiers.csv",
@@ -54,7 +58,7 @@ def test_domain_hint_prefers_filename_over_groups():
     assert hint == "ice cream emulsifiers"
 
 
-def test_domain_hint_falls_back_to_selected_group_names():
+def test_domain_hint_falls_back_to_selected_group_names() -> None:
     hint = _domain_hint(
         {
             "filename": "dataset.csv",
@@ -68,7 +72,7 @@ def test_domain_hint_falls_back_to_selected_group_names():
     assert hint == "Emulsifier Stabilizer"
 
 
-def test_build_search_queries_is_domain_anchored_and_ingredient_focused():
+def test_build_search_queries_is_domain_anchored_and_ingredient_focused() -> None:
     queries = build_search_queries(
         "Add more photoinitiators like TPO alongside Irganox 819",
         {
@@ -93,7 +97,7 @@ def test_build_search_queries_is_domain_anchored_and_ingredient_focused():
     assert any("dlp resin photoinitiators" in q.lower() for q in queries)
 
 
-def test_format_sources_for_prompt_includes_urls_and_citation_guidance():
+def test_format_sources_for_prompt_includes_urls_and_citation_guidance() -> None:
     block = format_sources_for_prompt(
         [
             {
@@ -111,7 +115,9 @@ def test_format_sources_for_prompt_includes_urls_and_citation_guidance():
     assert "references" in block.lower()
 
 
-def test_format_sources_for_finalization_is_compact_and_disallows_numeric_citations():
+def test_format_sources_for_finalization_is_compact_and_disallows_numeric_citations() -> (
+    None
+):
     block = format_sources_for_finalization(
         [
             {
@@ -126,7 +132,7 @@ def test_format_sources_for_finalization_is_compact_and_disallows_numeric_citati
     assert "Never use numeric citation markers" in block
 
 
-def test_extract_cited_urls_parses_markdown_links():
+def test_extract_cited_urls_parses_markdown_links() -> None:
     message = (
         "Lecithin is a common emulsifier [Emulsifier guide](https://example.com/guide). "
         "See also [ranges](https://example.com/ranges/) and (https://example.com/bare)."
@@ -139,7 +145,7 @@ def test_extract_cited_urls_parses_markdown_links():
     assert "https://example.com/bare" not in cited
 
 
-def test_filter_cited_sources_keeps_only_cited_and_preserves_order():
+def test_filter_cited_sources_keeps_only_cited_and_preserves_order() -> None:
     sources = [
         {"title": "A", "url": "https://example.com/a", "snippet": ""},
         {"title": "B", "url": "https://example.com/b", "snippet": ""},
@@ -156,12 +162,12 @@ def test_filter_cited_sources_keeps_only_cited_and_preserves_order():
     ]
 
 
-def test_filter_cited_sources_returns_empty_when_nothing_cited():
+def test_filter_cited_sources_returns_empty_when_nothing_cited() -> None:
     sources = [{"title": "A", "url": "https://example.com/a", "snippet": ""}]
     assert filter_cited_sources("No links here at all.", sources) == []
 
 
-def test_filter_cited_sources_handles_numbered_citations():
+def test_filter_cited_sources_handles_numbered_citations() -> None:
     # Some models cite with 【N†Title】 markers (N = index in the source
     # block) instead of markdown links; map those back onto the source list.
     sources = [
@@ -177,7 +183,7 @@ def test_filter_cited_sources_handles_numbered_citations():
     ]
 
 
-def test_filter_cited_sources_handles_title_in_bracket_citations():
+def test_filter_cited_sources_handles_title_in_bracket_citations() -> None:
     sources = [
         {
             "title": "Eval source 1",
@@ -208,7 +214,7 @@ def test_filter_cited_sources_handles_title_in_bracket_citations():
     ]
 
 
-def test_filter_cited_sources_title_brackets_ignore_unknown_labels():
+def test_filter_cited_sources_title_brackets_ignore_unknown_labels() -> None:
     sources = [
         {
             "title": "Eval source 1",
@@ -219,7 +225,7 @@ def test_filter_cited_sources_title_brackets_ignore_unknown_labels():
     assert filter_cited_sources("Uses TPO【random chemical】.", sources) == []
 
 
-def test_filter_cited_sources_title_brackets_map_source_n():
+def test_filter_cited_sources_title_brackets_map_source_n() -> None:
     sources = [
         {"title": "Paper A", "url": "https://example.com/a", "snippet": ""},
         {"title": "Paper B", "url": "https://example.com/b", "snippet": ""},
@@ -228,7 +234,7 @@ def test_filter_cited_sources_title_brackets_map_source_n():
     assert [source["url"] for source in filtered] == ["https://example.com/b"]
 
 
-def test_filter_cited_sources_handles_plain_numeric_citations():
+def test_filter_cited_sources_handles_plain_numeric_citations() -> None:
     sources = [
         {"title": "Source A", "url": "https://example.com/a", "snippet": ""},
         {"title": "Source B", "url": "https://example.com/b", "snippet": ""},
@@ -242,7 +248,7 @@ def test_filter_cited_sources_handles_plain_numeric_citations():
     ]
 
 
-def test_renumber_source_citations_rewrites_skipped_indexes():
+def test_renumber_source_citations_rewrites_skipped_indexes() -> None:
     message = (
         "Lecithin is common (source 1). Quora was skipped. "
         "Blends help too (source 3)."
@@ -253,7 +259,7 @@ def test_renumber_source_citations_rewrites_skipped_indexes():
     assert "(source 2)" in renumbered
 
 
-def test_prepare_cited_sources_for_display_filters_and_renumbers():
+def test_prepare_cited_sources_for_display_filters_and_renumbers() -> None:
     sources = [
         {"title": "Paper A", "url": "https://example.com/a", "snippet": "A"},
         {"title": "Quora", "url": "https://example.com/b", "snippet": "B"},
@@ -268,15 +274,17 @@ def test_prepare_cited_sources_for_display_filters_and_renumbers():
     assert display_message == "See (source 1) and (source 2) for details."
 
 
-def test_search_chemistry_sources_deduplicates_and_maps_fields(monkeypatch):
+def test_search_chemistry_sources_deduplicates_and_maps_fields(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class _FakeDDGS:
-        def __enter__(self):
+        def __enter__(self) -> Self:
             return self
 
-        def __exit__(self, *args):
-            return False
+        def __exit__(self, *args: object) -> None:
+            return None
 
-        def text(self, query, max_results=4):
+        def text(self, query: str, max_results: int = 4) -> list[dict[str, str]]:
             return [
                 {
                     "title": "Result A",

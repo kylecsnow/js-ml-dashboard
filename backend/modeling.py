@@ -1,18 +1,21 @@
+from typing import Any
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 
 
 def create_parity_plot(
-    model_results,
-    title="Model Prediction Parity Plot",
-    log_x=False,
-    log_y=False,
-    axis_range=None,
-    width=800,
-    height=600,
-):
+    model_results: dict[str, Any],
+    title: str = "Model Prediction Parity Plot",
+    log_x: bool = False,
+    log_y: bool = False,
+    axis_range: tuple[float, float] | None = None,
+    width: int = 800,
+    height: int = 600,
+) -> go.Figure:
 
     y_test = model_results["y_test"]
     y_pred_test = model_results["y_pred_test"]
@@ -104,13 +107,13 @@ def create_parity_plot(
 
 
 def create_residual_plot(
-    model_results,
-    title="Standardized Residual Plot",
-    log_x=False,
-    x_axis_range=None,
-    width=800,
-    height=600,
-):
+    model_results: dict[str, Any],
+    title: str = "Standardized Residual Plot",
+    log_x: bool = False,
+    x_axis_range: tuple[float, float] | None = None,
+    width: int = 800,
+    height: int = 600,
+) -> go.Figure:
     y_pred_test = model_results["y_pred_test"]
     y_test = model_results["y_test"]
     r2 = model_results["metrics"]["test"]["R^2"]
@@ -178,13 +181,17 @@ def create_residual_plot(
     return fig
 
 
-def get_estimator_type_from_estimator(estimator):
+def get_estimator_type_from_estimator(estimator: object) -> str:
     estimator_type = str(type(estimator)).split("<class '")[-1].split("'>")[0]
     estimator_type = f"{estimator_type.split('.')[0]} {estimator_type.split('.')[-1]}"
     return estimator_type
 
 
-def plot_loss_curve(loss_history, title="Training Loss Curve", figsize=(10, 6)):
+def plot_loss_curve(
+    loss_history: Any,
+    title: str = "Training Loss Curve",
+    figsize: tuple[float, float] = (10, 6),
+) -> None:
     """Plot the loss curve from training history"""
     plt.figure(figsize=figsize)
     plt.plot(loss_history)

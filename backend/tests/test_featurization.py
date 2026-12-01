@@ -1,14 +1,18 @@
+import pytest
+from typing import Any
 import pandas as pd
 
 from featurization import get_mordred_features
 
 
-def test_get_mordred_features_coerces_non_numeric_values(monkeypatch):
+def test_get_mordred_features_coerces_non_numeric_values(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     class FakeCalculator:
-        def __init__(self, _descriptors, ignore_3D):
+        def __init__(self, _descriptors: Any, ignore_3D: bool) -> None:
             assert ignore_3D is True
 
-        def pandas(self, mol_list):
+        def pandas(self, mol_list: list[Any]) -> pd.DataFrame:
             assert mol_list == ["mol_a", "mol_b"]
             return pd.DataFrame(
                 {
