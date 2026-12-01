@@ -8,6 +8,10 @@ from urllib.parse import quote_plus
 from sqlalchemy import Column, DateTime, Integer, String, Text, create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
+from config import load_app_env
+
+load_app_env()
+
 DATABASE_PATH = Path(__file__).parent / "schemas.db"
 _POSTGRES_KEYS = ("POSTGRES_HOST", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD")
 

@@ -35,6 +35,7 @@ RUN npm run build
 WORKDIR /app/backend
 # COPY backend/ ./
 COPY backend/main.py ./
+COPY backend/config.py ./
 COPY backend/chat/ ./chat/
 COPY backend/database.py ./
 COPY backend/utils.py ./
