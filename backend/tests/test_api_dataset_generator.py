@@ -1,8 +1,13 @@
-from fastapi.testclient import TestClient
 import csv
+from typing import Any
+
+from fastapi.testclient import TestClient
+import numpy as np
+import pytest
+
+from routers.dataset_generator import _validate_coefs
 
 ### TODO: will we need to remove this import (only needed for the `test_dataset_generator_enforces_ingredient_count_bounds_wide` function) once the the UI supports users exporting in wide format vs. compact format?
-import numpy as np
 from utils import build_synthetic_demo_dataset
 
 
@@ -253,3 +258,96 @@ def test_dataset_generator_enforces_per_ingredient_bounds_wide_format() -> None:
             assert value <= max_val + 1e-12
             if value > 0.0:
                 assert value >= min_val - 1e-12
+
+
+def test_validate_coefs_none_returns_none() -> None:
+    assert _validate_coefs(None, num_outputs=2, num_inputs=3) is None
+
+
+def test_validate_coefs_returns_float_array() -> None:
+    result = _validate_coefs([[1, -2.5, "0.25"], [0, "3", 4.0]], 2, 3)
+    assert result is not None
+    assert result.dtype == float
+    assert result.shape == (2, 3)
+    np.testing.assert_allclose(result, [[1.0, -2.5, 0.25], [0.0, 3.0, 4.0]])
+
+
+@pytest.mark.parametrize("bad_coefs", [[], "not-a-list", 123, {"a": 1}])
+def test_validate_coefs_rejects_non_list_or_empty(bad_coefs: Any) -> None:
+    with pytest.raises(ValueError, match="non-empty 2D list"):
+        _validate_coefs(bad_coefs, num_outputs=1, num_inputs=2)
+
+
+def test_validate_coefs_rejects_wrong_row_count() -> None:
+    with pytest.raises(ValueError, match="must have 2 rows.*got 1"):
+        _validate_coefs([[1.0, 2.0]], num_outputs=2, num_inputs=2)
+
+
+@pytest.mark.parametrize(
+    ("bad_coefs", "expected_fragment"),
+    [
+        ([1.0, 2.0], "coefs row 0 must have 2 columns.*got non-list"),
+        ([[1.0, 2.0], [3.0]], "coefs row 1 must have 2 columns.*got 1"),
+    ],
+)
+def test_validate_coefs_rejects_invalid_rows(
+    bad_coefs: list[Any], expected_fragment: str
+) -> None:
+    with pytest.raises(ValueError, match=expected_fragment):
+        _validate_coefs(bad_coefs, num_outputs=2, num_inputs=2)
+
+
+@pytest.mark.parametrize("bad_value", ["abc", None, [1.0]])
+def test_validate_coefs_rejects_non_numeric_values(bad_value: Any) -> None:
+    with pytest.raises(ValueError, match=r"coefs\[0\]\[1\] must be a finite number"):
+        _validate_coefs([[1.0, bad_value]], num_outputs=1, num_inputs=2)
+
+
+@pytest.mark.parametrize(
+    "bad_value",
+    [float("nan"), float("inf"), float("-inf"), "nan", "inf", "-inf"],
+)
+def test_validate_coefs_rejects_non_finite_values(bad_value: Any) -> None:
+    with pytest.raises(ValueError, match=r"coefs\[1\]\[0\] must be a finite number"):
+        _validate_coefs([[1.0, 2.0], [bad_value, 3.0]], num_outputs=2, num_inputs=2)
+
+
+def test_dataset_generator_accepts_valid_coefs(client: TestClient) -> None:
+    body = {
+        "general_inputs": [
+            {"name": "temp", "min": 0.0, "max": 100.0, "units": "C"},
+        ],
+        "formulation_inputs": [
+            {"name": "UDMA", "min": 0.2, "max": 0.8, "units": ""},
+            {"name": "IBOA", "min": 0.2, "max": 0.8, "units": ""},
+        ],
+        "outputs": [
+            {"name": "yield_", "min": 0.0, "max": 1.0, "units": ""},
+        ],
+        "num_rows": 10,
+        "noise": 0.01,
+        "coefs": [[0.5, 1.0, -0.5]],
+    }
+    response = client.post("/api/dataset-generator", json=body)
+    assert response.status_code == 200
+    data = response.json()
+    assert "csv_string" in data
+    assert "yield_" in data["csv_string"]
+
+
+def test_dataset_generator_rejects_invalid_coefs(client: TestClient) -> None:
+    body = {
+        "general_inputs": [
+            {"name": "temp", "min": 0.0, "max": 100.0, "units": "C"},
+        ],
+        "formulation_inputs": [],
+        "outputs": [
+            {"name": "yield_", "min": 0.0, "max": 1.0, "units": ""},
+        ],
+        "num_rows": 10,
+        "noise": 0.01,
+        "coefs": [[1.0, 2.0]],
+    }
+    response = client.post("/api/dataset-generator", json=body)
+    assert response.status_code == 400
+    assert "coefs row 0 must have 1 columns" in response.json()["detail"]
