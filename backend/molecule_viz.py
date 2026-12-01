@@ -1,10 +1,11 @@
 import base64
 from io import BytesIO
+from typing import Any
+
 import numpy as np
+import pandas as pd
 from rdkit import Chem
 from rdkit.Chem import AllChem, Draw, MolFromSmiles
-
-# import pandas as pd
 import plotly.graph_objects as go
 from sklearn.preprocessing import StandardScaler
 from umap import UMAP
@@ -20,11 +21,11 @@ class ColumnName(str, Enum):
 
 
 # Generate molecule images as base64 encoded strings
-def smiles_to_base64(smiles, size=(300, 300)):
+def smiles_to_base64(smiles: str, size: tuple[int, int] = (300, 300)) -> str:
     """Convert SMILES string to base64 encoded image"""
 
     mol = MolFromSmiles(smiles)
-    img = Draw.MolToImage(mol, size=size)
+    img = Draw.MolToImage(mol, size=size)  # type: ignore[no-untyped-call]
     buffer = BytesIO()
     img.save(buffer, format="png")
     for_encoding = buffer.getvalue()
@@ -32,7 +33,9 @@ def smiles_to_base64(smiles, size=(300, 300)):
     return "data:image/png;base64," + base64.b64encode(for_encoding).decode()
 
 
-def process_molecular_space_map_data(df, featurization_method="morgan"):
+def process_molecular_space_map_data(
+    df: pd.DataFrame, featurization_method: str = "morgan"
+) -> pd.DataFrame:
     """
     Create an interactive 2D scatter plot of molecules in chemical space using Bokeh.
 
@@ -53,15 +56,18 @@ def process_molecular_space_map_data(df, featurization_method="morgan"):
     molecules = [Chem.MolFromSmiles(smi) for smi in smiles]
 
     # Featurize molecules
+    features: Any
     if featurization_method == "morgan":
-        features = [
-            AllChem.GetMorganFingerprintAsBitVect(mol, 2, nBits=2048)
+        bit_vectors = [
+            AllChem.GetMorganFingerprintAsBitVect(mol, 2, nBits=2048)  # type: ignore[attr-defined]
             for mol in molecules
         ]
-        features = np.array([list(x.ToBitString()) for x in features], dtype=float)
+        features = np.array([list(x.ToBitString()) for x in bit_vectors], dtype=float)
 
     elif featurization_method == "descriptors":
-        features = np.array([AllChem.CalcMolDescriptors(mol) for mol in molecules])
+        features = np.array(
+            [AllChem.CalcMolDescriptors(mol) for mol in molecules]  # type: ignore[attr-defined]
+        )
 
     else:
         raise ValueError("Invalid featurization method")
@@ -92,8 +98,11 @@ def process_molecular_space_map_data(df, featurization_method="morgan"):
 
 
 def create_plotly_molecular_space_map(
-    mol_images_df, width=800, height=600, color_property=None
-):
+    mol_images_df: pd.DataFrame,
+    width: int = 800,
+    height: int = 600,
+    color_property: str | None = None,
+) -> go.Figure:
     fig = go.Figure()
 
     if color_property:

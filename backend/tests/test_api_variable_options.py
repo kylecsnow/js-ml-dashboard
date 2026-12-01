@@ -1,7 +1,12 @@
+from fastapi.testclient import TestClient
+import pytest
+from typing import Any
 import pandas as pd
 
 
-def test_variable_options_returns_union_of_inputs_and_outputs(client, monkeypatch):
+def test_variable_options_returns_union_of_inputs_and_outputs(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     mock_metadata = {
         "estimators_by_output": {
             "y1": {"inputs_numerical": ["x1", "x2"]},
@@ -22,7 +27,9 @@ def test_variable_options_returns_union_of_inputs_and_outputs(client, monkeypatc
     assert set(options) == {"x1", "x2", "x3", "y1", "y2"}
 
 
-def test_output_variable_options_returns_outputs_only(client, monkeypatch):
+def test_output_variable_options_returns_outputs_only(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     mock_metadata = {
         "estimators_by_output": {
             "y1": {"inputs_numerical": ["x1", "x2"]},
@@ -39,8 +46,10 @@ def test_output_variable_options_returns_outputs_only(client, monkeypatch):
     assert response.json()["output_variable_options"] == ["y1", "y2"]
 
 
-def test_variable_options_returns_500_when_model_lookup_fails(client, monkeypatch):
-    def _raise(*args, **kwargs):
+def test_variable_options_returns_500_when_model_lookup_fails(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def _raise(*args: object, **kwargs: Any) -> None:
         raise RuntimeError("model lookup failed")
 
     monkeypatch.setattr("routers.models.get_model_and_metadata", _raise)
@@ -50,7 +59,9 @@ def test_variable_options_returns_500_when_model_lookup_fails(client, monkeypatc
     assert response.json()["detail"] == "model lookup failed"
 
 
-def test_scatter_plot_two_variables_returns_plot_json(client, monkeypatch):
+def test_scatter_plot_two_variables_returns_plot_json(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     dataset = pd.DataFrame(
         {
             "x1": [1.0, 2.0, 3.0],

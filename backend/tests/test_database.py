@@ -5,16 +5,16 @@ import pytest
 from database import DATABASE_PATH, resolve_database_url
 
 
-def test_defaults_to_sqlite_when_unconfigured():
+def test_defaults_to_sqlite_when_unconfigured() -> None:
     assert resolve_database_url({}) == f"sqlite:///{DATABASE_PATH}"
 
 
-def test_explicit_database_url_wins():
+def test_explicit_database_url_wins() -> None:
     url = resolve_database_url({"DATABASE_URL": "postgresql+psycopg://u:p@db:5432/app"})
     assert url == "postgresql+psycopg://u:p@db:5432/app"
 
 
-def test_builds_postgres_url_from_parts():
+def test_builds_postgres_url_from_parts() -> None:
     url = resolve_database_url(
         {
             "POSTGRES_HOST": "js-ml-dashboard-db",
@@ -29,10 +29,10 @@ def test_builds_postgres_url_from_parts():
     )
 
 
-def test_incomplete_postgres_env_raises():
+def test_incomplete_postgres_env_raises() -> None:
     with pytest.raises(RuntimeError, match="Incomplete Postgres config"):
         resolve_database_url({"POSTGRES_HOST": "js-ml-dashboard-db"})
 
 
-def test_sqlite_path_is_backend_schemas_db():
+def test_sqlite_path_is_backend_schemas_db() -> None:
     assert DATABASE_PATH == Path(__file__).resolve().parents[1] / "schemas.db"

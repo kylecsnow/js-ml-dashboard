@@ -1,14 +1,19 @@
 """Tests for ingredient-group support in the dataset generator."""
 
+from fastapi.testclient import TestClient
+from typing import Any
 import csv
 
 import numpy as np
+import pandas as pd
 
 from routers.dataset_generator import _default_global_ingredient_counts
 from utils import build_synthetic_demo_dataset
 
 
-def _build_grouped(formulation, groups, **kwargs):
+def _build_grouped(
+    formulation: dict[str, Any], groups: list[dict[str, Any]], **kwargs: Any
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     inputs = {"general": {}, "formulation": formulation}
     outputs = {"y": {"min": 0.0, "max": 1.0, "units": ""}}
     return build_synthetic_demo_dataset(
@@ -21,7 +26,7 @@ def _build_grouped(formulation, groups, **kwargs):
     )
 
 
-def test_group_sum_bounds_and_counts_respected_wide_format():
+def test_group_sum_bounds_and_counts_respected_wide_format() -> None:
     np.random.seed(0)
     formulation = {
         "A": {"min": 0.1, "max": 0.3, "units": "", "required": False},
@@ -73,7 +78,7 @@ def test_group_sum_bounds_and_counts_respected_wide_format():
     assert (total_present >= 2).all() and (total_present <= 4).all()
 
 
-def test_optional_group_can_be_absent_but_required_group_always_present():
+def test_optional_group_can_be_absent_but_required_group_always_present() -> None:
     np.random.seed(1)
     formulation = {
         "Base": {"min": 0.5, "max": 1.0, "units": "", "required": True},
@@ -123,7 +128,7 @@ def test_optional_group_can_be_absent_but_required_group_always_present():
     assert np.allclose(df[["Base", "X", "Y"]].sum(axis=1), 1.0, atol=1e-6)
 
 
-def test_grouped_api_populates_group_column(client):
+def test_grouped_api_populates_group_column(client: TestClient) -> None:
     body = {
         "general_inputs": [],
         "formulation_groups": [
@@ -186,7 +191,7 @@ def test_grouped_api_populates_group_column(client):
     assert rows[3] == ["Irganox819", "Additives", ""]
 
 
-def test_grouped_api_rejects_infeasible_group_upper_bounds(client):
+def test_grouped_api_rejects_infeasible_group_upper_bounds(client: TestClient) -> None:
     # Two groups whose upper bounds sum to less than 1.0 cannot reach 100%.
     body = {
         "general_inputs": [],
@@ -231,7 +236,9 @@ def test_grouped_api_rejects_infeasible_group_upper_bounds(client):
     assert response.status_code == 400
 
 
-def test_grouped_api_rejects_group_max_count_exceeding_group_size(client):
+def test_grouped_api_rejects_group_max_count_exceeding_group_size(
+    client: TestClient,
+) -> None:
     body = {
         "general_inputs": [],
         "formulation_groups": [
@@ -270,7 +277,7 @@ def test_grouped_api_rejects_group_max_count_exceeding_group_size(client):
     assert response.status_code == 400
 
 
-def test_default_global_ingredient_counts_from_groups():
+def test_default_global_ingredient_counts_from_groups() -> None:
     """Min/max defaults follow per-group counts, not total ingredient count."""
     groups = [
         {
@@ -290,7 +297,9 @@ def test_default_global_ingredient_counts_from_groups():
     assert _default_global_ingredient_counts(groups) == (7, 12)
 
 
-def test_grouped_api_omitted_global_counts_use_group_defaults(client):
+def test_grouped_api_omitted_global_counts_use_group_defaults(
+    client: TestClient,
+) -> None:
     body = {
         "general_inputs": [],
         "formulation_groups": [
@@ -345,7 +354,7 @@ def test_grouped_api_omitted_global_counts_use_group_defaults(client):
     assert response.status_code == 200
 
 
-def test_legacy_formulation_inputs_still_supported(client):
+def test_legacy_formulation_inputs_still_supported(client: TestClient) -> None:
     # Requests without formulation_groups are treated as a single implicit group.
     body = {
         "general_inputs": [],

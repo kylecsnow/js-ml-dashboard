@@ -11,7 +11,7 @@ import pytest
 from utils import gibbs_sample_formulation_space
 
 
-def _five_ingredient_constraints():
+def _five_ingredient_constraints() -> list[tuple[float, float]]:
     return [
         (0.1, 0.6),
         (0.05, 0.8),
@@ -21,7 +21,7 @@ def _five_ingredient_constraints():
     ]
 
 
-def test_gibbs_samples_sum_to_one():
+def test_gibbs_samples_sum_to_one() -> None:
     np.random.seed(1)
     constraints = _five_ingredient_constraints()
 
@@ -38,7 +38,7 @@ def test_gibbs_samples_sum_to_one():
     assert np.allclose(samples.sum(axis=1), 1.0, atol=1e-6)
 
 
-def test_gibbs_enforces_present_ingredient_count_bounds():
+def test_gibbs_enforces_present_ingredient_count_bounds() -> None:
     np.random.seed(1)
     constraints = _five_ingredient_constraints()
 
@@ -56,7 +56,7 @@ def test_gibbs_enforces_present_ingredient_count_bounds():
     assert (present_counts <= 5).all()
 
 
-def test_gibbs_enforces_required_ingredients():
+def test_gibbs_enforces_required_ingredients() -> None:
     np.random.seed(2)
     constraints = [
         (0.4, 0.85),  # required carrier
@@ -85,7 +85,7 @@ def test_gibbs_enforces_required_ingredients():
     assert (samples[:, 1] == 0.0).any()
 
 
-def test_gibbs_enforces_per_ingredient_bounds():
+def test_gibbs_enforces_per_ingredient_bounds() -> None:
     np.random.seed(3)
     constraints = _five_ingredient_constraints()
 
@@ -105,7 +105,7 @@ def test_gibbs_enforces_per_ingredient_bounds():
         assert (col[present_mask] >= lo - 1e-12).all()
 
 
-def test_gibbs_rejects_required_ingredient_with_zero_lower_bound():
+def test_gibbs_rejects_required_ingredient_with_zero_lower_bound() -> None:
     with pytest.raises(ValueError, match="lower bound greater than 0"):
         gibbs_sample_formulation_space(
             n_ingredients=2,
@@ -116,7 +116,7 @@ def test_gibbs_rejects_required_ingredient_with_zero_lower_bound():
         )
 
 
-def test_gibbs_rejects_infeasible_min_present_count():
+def test_gibbs_rejects_infeasible_min_present_count() -> None:
     with pytest.raises(
         ValueError, match="Cannot satisfy min_ingredients_per_formulation"
     ):

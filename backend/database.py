@@ -6,7 +6,12 @@ from typing import Mapping
 from urllib.parse import quote_plus
 
 from sqlalchemy import Column, DateTime, Integer, String, Text, create_engine, text
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import declarative_base, sessionmaker
+
+from config import load_app_env
+
+load_app_env()
 
 DATABASE_PATH = Path(__file__).parent / "schemas.db"
 _POSTGRES_KEYS = ("POSTGRES_HOST", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD")
@@ -44,7 +49,7 @@ def resolve_database_url(environ: Mapping[str, str] | None = None) -> str:
     return f"sqlite:///{DATABASE_PATH}"
 
 
-def _create_engine(url: str):
+def _create_engine(url: str) -> Engine:
     """Depending on the database URL given (SQLite or Postgres), creates the database engine accordingly.
     If the URL given is not SQLite, it will try to connect for up to 30 seconds before giving up.
     """

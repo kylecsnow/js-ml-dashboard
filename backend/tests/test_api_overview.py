@@ -1,3 +1,6 @@
+from fastapi.testclient import TestClient
+import pytest
+from typing import Any
 import plotly.graph_objects as go
 
 
@@ -5,7 +8,7 @@ class DummyEstimator:
     pass
 
 
-def _mock_overview_payload():
+def _mock_overview_payload() -> dict[str, Any]:
     return {
         "estimators_by_output": {
             "y_strength": {
@@ -16,7 +19,9 @@ def _mock_overview_payload():
     }
 
 
-def test_model_overview_returns_expected_shape(client, monkeypatch):
+def test_model_overview_returns_expected_shape(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "routers.models.get_model_and_metadata",
         lambda model_name: _mock_overview_payload(),
@@ -53,7 +58,9 @@ def test_model_overview_returns_expected_shape(client, monkeypatch):
     assert output_data["residual_plot_data"]["data"]
 
 
-def test_model_overview_returns_500_on_plot_failure(client, monkeypatch):
+def test_model_overview_returns_500_on_plot_failure(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "routers.models.get_model_and_metadata",
         lambda model_name: _mock_overview_payload(),
@@ -63,7 +70,7 @@ def test_model_overview_returns_500_on_plot_failure(client, monkeypatch):
         lambda model_name: "demo_dataset",
     )
 
-    def _raise(*args, **kwargs):
+    def _raise(*args: object, **kwargs: Any) -> None:
         raise RuntimeError("plot generation failed")
 
     monkeypatch.setattr("routers.models.create_parity_plot", _raise)

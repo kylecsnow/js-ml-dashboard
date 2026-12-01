@@ -1,8 +1,10 @@
+from fastapi.testclient import TestClient
+from typing import Any
 import pandas as pd
 import pytest
 
 
-def _mock_metadata():
+def _mock_metadata() -> dict[str, Any]:
     return {
         "estimators_by_output": {
             "y1": {"inputs_numerical": ["x1", "x2"]},
@@ -10,7 +12,7 @@ def _mock_metadata():
     }
 
 
-def _mock_dataset():
+def _mock_dataset() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "x1": [1.0, 2.0, 3.0, 4.0],
@@ -25,8 +27,8 @@ def _mock_dataset():
     ["input-input", "input-output", "output-output"],
 )
 def test_correlation_heatmap_returns_plot_for_supported_types(
-    client, monkeypatch, correlation_type
-):
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, correlation_type: str
+) -> None:
     monkeypatch.setattr(
         "routers.models.get_model_and_metadata", lambda model_name: _mock_metadata()
     )
@@ -45,7 +47,9 @@ def test_correlation_heatmap_returns_plot_for_supported_types(
     assert payload["plot_data"]["data"][0]["type"] == "heatmap"
 
 
-def test_correlation_heatmap_returns_500_on_dataset_error(client, monkeypatch):
+def test_correlation_heatmap_returns_500_on_dataset_error(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "routers.models.get_model_and_metadata", lambda model_name: _mock_metadata()
     )
@@ -53,7 +57,7 @@ def test_correlation_heatmap_returns_500_on_dataset_error(client, monkeypatch):
         "routers.models.get_dataset_name_from_model", lambda model_name: "demo"
     )
 
-    def _raise(*args, **kwargs):
+    def _raise(*args: object, **kwargs: Any) -> None:
         raise RuntimeError("dataset load failed")
 
     monkeypatch.setattr("routers.models.get_dataset", _raise)

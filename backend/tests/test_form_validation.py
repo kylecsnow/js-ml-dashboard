@@ -1,8 +1,16 @@
+from typing import Any
 from chat.form_contracts import FormUpdates
 from chat.form_validation import validate_form_updates
 
 
-def _group(name, lo, hi, ingredients, min_count=None, max_count=None):
+def _group(
+    name: str,
+    lo: float,
+    hi: float,
+    ingredients: list[tuple[str, float, float, bool]],
+    min_count: int | None = None,
+    max_count: int | None = None,
+) -> dict[str, Any]:
     return {
         "name": name,
         "min": str(lo),
@@ -16,11 +24,13 @@ def _group(name, lo, hi, ingredients, min_count=None, max_count=None):
     }
 
 
-def _validate(updates: dict, form_state: dict | None = None):
+def _validate(
+    updates: dict[str, Any], form_state: dict[str, Any] | None = None
+) -> list[str]:
     return validate_form_updates(form_state or {}, FormUpdates(**updates))
 
 
-def test_valid_full_update_passes():
+def test_valid_full_update_passes() -> None:
     errors = _validate(
         {
             "general_inputs": [
@@ -38,14 +48,14 @@ def test_valid_full_update_passes():
     assert errors == []
 
 
-def test_rejects_group_min_above_max():
+def test_rejects_group_min_above_max() -> None:
     errors = _validate(
         {"formulation_groups": [_group("Base", 0.9, 0.5, [("Resin", 0.5, 0.9, False)])]}
     )
     assert any("lower bound cannot exceed its upper bound" in e for e in errors)
 
 
-def test_rejects_group_sum_below_one():
+def test_rejects_group_sum_below_one() -> None:
     errors = _validate(
         {
             "formulation_groups": [
@@ -58,7 +68,7 @@ def test_rejects_group_sum_below_one():
     assert any("bulk/carrier group" in e for e in errors)
 
 
-def test_rejects_forced_groups_summing_above_one():
+def test_rejects_forced_groups_summing_above_one() -> None:
     errors = _validate(
         {
             "formulation_groups": [
@@ -72,21 +82,21 @@ def test_rejects_forced_groups_summing_above_one():
     )
 
 
-def test_rejects_required_ingredient_with_zero_min():
+def test_rejects_required_ingredient_with_zero_min() -> None:
     errors = _validate(
         {"formulation_groups": [_group("Base", 0.5, 0.9, [("Resin", 0.0, 0.9, True)])]}
     )
     assert any("must have a lower bound greater than 0" in e for e in errors)
 
 
-def test_rejects_ingredient_bounds_outside_unit_range():
+def test_rejects_ingredient_bounds_outside_unit_range() -> None:
     errors = _validate(
         {"formulation_groups": [_group("Base", 0.5, 0.9, [("Resin", 0.0, 1.5, False)])]}
     )
     assert any("between 0 and 1" in e for e in errors)
 
 
-def test_rejects_max_count_exceeding_group_size():
+def test_rejects_max_count_exceeding_group_size() -> None:
     errors = _validate(
         {
             "formulation_groups": [
@@ -106,7 +116,7 @@ def test_rejects_max_count_exceeding_group_size():
     )
 
 
-def test_rejects_duplicate_group_names_across_categories():
+def test_rejects_duplicate_group_names_across_categories() -> None:
     errors = _validate(
         {
             "general_inputs": [
@@ -121,7 +131,7 @@ def test_rejects_duplicate_group_names_across_categories():
     assert errors == []  # cross-category duplicates are legal in this app
 
 
-def test_rejects_duplicate_descriptors_within_category():
+def test_rejects_duplicate_descriptors_within_category() -> None:
     errors = _validate(
         {
             "outputs": [
@@ -133,7 +143,7 @@ def test_rejects_duplicate_descriptors_within_category():
     assert any("duplicate name 'Viscosity'" in e for e in errors)
 
 
-def test_rejects_descriptors_with_parenthetical_names():
+def test_rejects_descriptors_with_parenthetical_names() -> None:
     errors = _validate(
         {
             "general_inputs": [
@@ -149,7 +159,7 @@ def test_rejects_descriptors_with_parenthetical_names():
     assert any("parentheses" in e for e in errors)
 
 
-def test_rejects_ingredient_with_parenthetical_name():
+def test_rejects_ingredient_with_parenthetical_name() -> None:
     errors = _validate(
         {
             "formulation_groups": [
@@ -160,7 +170,7 @@ def test_rejects_ingredient_with_parenthetical_name():
     assert any("parentheses" in e for e in errors)
 
 
-def test_accepts_embedded_chemical_parentheses():
+def test_accepts_embedded_chemical_parentheses() -> None:
     errors = _validate(
         {
             "formulation_groups": [
@@ -183,7 +193,7 @@ def test_accepts_embedded_chemical_parentheses():
     assert errors == []
 
 
-def test_rejects_non_numeric_bounds():
+def test_rejects_non_numeric_bounds() -> None:
     errors = _validate(
         {
             "outputs": [
@@ -194,7 +204,7 @@ def test_rejects_non_numeric_bounds():
     assert any("non-numeric min or max" in e for e in errors)
 
 
-def test_rejects_empty_ingredient_name():
+def test_rejects_empty_ingredient_name() -> None:
     errors = _validate(
         {
             "formulation_groups": [
@@ -212,7 +222,7 @@ def test_rejects_empty_ingredient_name():
     assert any("empty name" in e for e in errors)
 
 
-def test_rejects_empty_group():
+def test_rejects_empty_group() -> None:
     errors = _validate(
         {
             "formulation_groups": [
@@ -223,7 +233,7 @@ def test_rejects_empty_group():
     assert any("must contain at least one ingredient" in e for e in errors)
 
 
-def test_rejects_global_max_above_total_ingredients():
+def test_rejects_global_max_above_total_ingredients() -> None:
     errors = _validate(
         {
             "formulation_groups": [
@@ -235,7 +245,7 @@ def test_rejects_global_max_above_total_ingredients():
     assert any("cannot exceed the total number of ingredients" in e for e in errors)
 
 
-def test_merges_over_form_state_and_validates_the_union():
+def test_merges_over_form_state_and_validates_the_union() -> None:
     # Existing state: one valid group. Update adds a second one whose combined
     # upper bounds still reach 1.0, so the merged state must pass.
     form_state = {
@@ -252,7 +262,7 @@ def test_merges_over_form_state_and_validates_the_union():
     assert _validate(updates, form_state) == []
 
 
-def test_only_validates_changed_category():
+def test_only_validates_changed_category() -> None:
     # Update touches general_inputs only; a pre-existing broken group in state
     # is not the model's fault in this request, but the endpoint's job is to
     # catch whatever it receives — so a broken group still fails.
@@ -269,7 +279,7 @@ def test_only_validates_changed_category():
     assert any("lower bound cannot exceed its upper bound" in e for e in errors)
 
 
-def test_accepts_group_sum_min_max_keys():
+def test_accepts_group_sum_min_max_keys() -> None:
     errors = _validate(
         {
             "formulation_groups": [

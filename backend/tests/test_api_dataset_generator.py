@@ -1,3 +1,4 @@
+from fastapi.testclient import TestClient
 import csv
 
 ### TODO: will we need to remove this import (only needed for the `test_dataset_generator_enforces_ingredient_count_bounds_wide` function) once the the UI supports users exporting in wide format vs. compact format?
@@ -5,7 +6,7 @@ import numpy as np
 from utils import build_synthetic_demo_dataset
 
 
-def test_dataset_generator_returns_csv_string(client):
+def test_dataset_generator_returns_csv_string(client: TestClient) -> None:
     body = {
         "general_inputs": [
             {"name": "temp", "min": 0.0, "max": 100.0, "units": "C"},
@@ -26,7 +27,9 @@ def test_dataset_generator_returns_csv_string(client):
     assert data["csv_string"].count("\n") >= 13
 
 
-def test_dataset_generator_enforces_ingredient_count_bounds_compact_format(client):
+def test_dataset_generator_enforces_ingredient_count_bounds_compact_format(
+    client: TestClient,
+) -> None:
     body = {
         "general_inputs": [],
         "formulation_inputs": [
@@ -74,7 +77,9 @@ def test_dataset_generator_enforces_ingredient_count_bounds_compact_format(clien
         assert present_count <= 5
 
 
-def test_dataset_generator_returns_components_csv_when_present(client):
+def test_dataset_generator_returns_components_csv_when_present(
+    client: TestClient,
+) -> None:
     body = {
         "general_inputs": [],
         "formulation_inputs": [
@@ -102,7 +107,7 @@ def test_dataset_generator_returns_components_csv_when_present(client):
 
 
 ### TODO: will we need to update this test once the the UI supports users exporting in wide format vs. compact format?
-def test_dataset_generator_enforces_ingredient_count_bounds_wide_format():
+def test_dataset_generator_enforces_ingredient_count_bounds_wide_format() -> None:
     inputs = {
         "general": {},
         "formulation": {
@@ -138,7 +143,7 @@ def test_dataset_generator_enforces_ingredient_count_bounds_wide_format():
         ), f"Row has {present_count} present ingredients (max allowed: 5)"
 
 
-def test_dataset_generator_enforces_required_ingredients_wide_format():
+def test_dataset_generator_enforces_required_ingredients_wide_format() -> None:
     np.random.seed(0)
     inputs = {
         "general": {},
@@ -210,7 +215,7 @@ def test_dataset_generator_enforces_required_ingredients_wide_format():
     assert (data_df["Mono Diglycerides"] == 0.0).any()
 
 
-def test_dataset_generator_enforces_per_ingredient_bounds_wide_format():
+def test_dataset_generator_enforces_per_ingredient_bounds_wide_format() -> None:
     np.random.seed(0)
     inputs = {
         "general": {},

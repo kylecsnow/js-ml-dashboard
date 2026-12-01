@@ -22,7 +22,6 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from dotenv import load_dotenv
 from fastapi import HTTPException
 
 from chat.chat_agent import (
@@ -37,9 +36,9 @@ from chat.chat_agent import (
 from chat.chemistry_search import prepare_cited_sources_for_display
 from chat.evals import schema, scorers
 from chat.form_contracts import ChatReply
+from config import load_app_env
 
 _EVALS_DIR = Path(__file__).resolve().parent
-_REPO_ROOT = _EVALS_DIR.parents[2]  # repo root, where .env lives
 DEFAULT_GOLDEN_SET = _EVALS_DIR / "golden_set.jsonl"
 DEFAULT_RESULTS_DIR = _EVALS_DIR / "results"
 _RATE_LIMIT_RETRIES = 3
@@ -304,7 +303,7 @@ def _print_summary(rows: list[dict[str, Any]]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    load_dotenv(_REPO_ROOT / ".env")
+    load_app_env()
 
     parser = argparse.ArgumentParser(
         description="Run golden-set cases through the dataset-generator chat graph."

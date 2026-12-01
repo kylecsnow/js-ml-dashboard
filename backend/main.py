@@ -1,16 +1,14 @@
 import argparse
 import logging
-from pathlib import Path
 
 import uvicorn
-from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-_backend_dir = Path(__file__).resolve().parent
-load_dotenv(_backend_dir.parent / ".env")
-
+from config import load_app_env
 from routers import chat, dataset_generator, meta, models, molecular, schemas, shap
+
+load_app_env()
 
 app = FastAPI()
 app.include_router(chat.router)
