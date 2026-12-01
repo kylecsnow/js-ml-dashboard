@@ -8,8 +8,8 @@ import plotly.graph_objects as go
 from fastapi import APIRouter, Body, HTTPException
 from plotly.subplots import make_subplots
 
+from model_registry import get_dataset, get_dataset_name, get_model_and_metadata
 from modeling import create_parity_plot, create_residual_plot
-from utils import get_dataset, get_dataset_name_from_model, get_model_and_metadata
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ router = APIRouter()
 async def get_model_overview(model_name: str) -> dict[str, Any]:
     try:
         model_and_metadata = get_model_and_metadata(model_name)
-        dataset_name = get_dataset_name_from_model(model_name)
+        dataset_name = get_dataset_name(model_name)
         # dataset = get_dataset(dataset_name)
         estimators_by_output = model_and_metadata["estimators_by_output"]
 
@@ -67,7 +67,7 @@ async def get_violin_plots(model_name: str, body: dict = Body(...)) -> dict[str,
 
     try:
         model_and_metadata = get_model_and_metadata(model_name)
-        dataset_name = get_dataset_name_from_model(model_name)
+        dataset_name = get_dataset_name(model_name)
         dataset = get_dataset(dataset_name)
 
         # logger.debug(
@@ -144,7 +144,7 @@ async def get_correlation_heatmap(
         #     my_df = pd.DataFrame([])
         #     return px.imshow(my_df)
 
-        dataset_name = get_dataset_name_from_model(model_name)
+        dataset_name = get_dataset_name(model_name)
         dataset = get_dataset(dataset_name)
 
         train_df = dataset.copy()
@@ -238,7 +238,7 @@ async def get_scatter_plot(model_name: str, body: dict = Body(...)) -> dict[str,
     selected_variables = body.get("selected_variables", [])
 
     try:
-        dataset_name = get_dataset_name_from_model(model_name)
+        dataset_name = get_dataset_name(model_name)
         dataset = get_dataset(dataset_name)
 
         # logger.debug(

@@ -66,6 +66,10 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 schemas.db
+mlflow.db
+mlflow.db-*
+mlartifacts/
+mlruns/
 
 # Flask stuff:
 instance/

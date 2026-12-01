@@ -1,10 +1,6 @@
 import numpy as np
 
-from utils import get_dataset_name_from_model, sigmoid
-
-
-def test_get_dataset_name_from_model() -> None:
-    assert get_dataset_name_from_model("pharma-tablets_RF") == "pharma-tablets_dataset"
+from utils import sigmoid
 
 
 def test_sigmoid_scalar_behavior() -> None:

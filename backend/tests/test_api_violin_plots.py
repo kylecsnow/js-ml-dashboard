@@ -28,7 +28,7 @@ def test_violin_plots_returns_plot_json_and_total_variables(
         "routers.models.get_model_and_metadata", lambda model_name: _mock_metadata()
     )
     monkeypatch.setattr(
-        "routers.models.get_dataset_name_from_model",
+        "routers.models.get_dataset_name",
         lambda model_name: "demo_dataset",
     )
     monkeypatch.setattr(
@@ -59,7 +59,7 @@ def test_violin_plots_pagination_returns_one_trace(
         "routers.models.get_model_and_metadata", lambda model_name: _mock_metadata()
     )
     monkeypatch.setattr(
-        "routers.models.get_dataset_name_from_model",
+        "routers.models.get_dataset_name",
         lambda model_name: "demo_dataset",
     )
     monkeypatch.setattr(

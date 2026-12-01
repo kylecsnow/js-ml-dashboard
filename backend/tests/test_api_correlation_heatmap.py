@@ -33,7 +33,7 @@ def test_correlation_heatmap_returns_plot_for_supported_types(
         "routers.models.get_model_and_metadata", lambda model_name: _mock_metadata()
     )
     monkeypatch.setattr(
-        "routers.models.get_dataset_name_from_model", lambda model_name: "demo"
+        "routers.models.get_dataset_name", lambda model_name: "demo"
     )
     monkeypatch.setattr(
         "routers.models.get_dataset", lambda dataset_name: _mock_dataset()
@@ -54,7 +54,7 @@ def test_correlation_heatmap_returns_500_on_dataset_error(
         "routers.models.get_model_and_metadata", lambda model_name: _mock_metadata()
     )
     monkeypatch.setattr(
-        "routers.models.get_dataset_name_from_model", lambda model_name: "demo"
+        "routers.models.get_dataset_name", lambda model_name: "demo"
     )
 
     def _raise(*args: object, **kwargs: Any) -> None:

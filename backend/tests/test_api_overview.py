@@ -27,7 +27,7 @@ def test_model_overview_returns_expected_shape(
         lambda model_name: _mock_overview_payload(),
     )
     monkeypatch.setattr(
-        "routers.models.get_dataset_name_from_model",
+        "routers.models.get_dataset_name",
         lambda model_name: "demo_dataset",
     )
     monkeypatch.setattr(
@@ -66,7 +66,7 @@ def test_model_overview_returns_500_on_plot_failure(
         lambda model_name: _mock_overview_payload(),
     )
     monkeypatch.setattr(
-        "routers.models.get_dataset_name_from_model",
+        "routers.models.get_dataset_name",
         lambda model_name: "demo_dataset",
     )
 

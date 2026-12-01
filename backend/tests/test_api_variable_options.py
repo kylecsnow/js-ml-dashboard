@@ -71,7 +71,7 @@ def test_scatter_plot_two_variables_returns_plot_json(
     )
 
     monkeypatch.setattr(
-        "routers.models.get_dataset_name_from_model", lambda model_name: "demo"
+        "routers.models.get_dataset_name", lambda model_name: "demo"
     )
     monkeypatch.setattr("routers.models.get_dataset", lambda dataset_name: dataset)
 

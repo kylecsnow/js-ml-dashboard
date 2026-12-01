@@ -9,12 +9,8 @@ import shap
 from fastapi import APIRouter, Body, HTTPException
 from sklearn.ensemble import BaseEnsemble
 
-from utils import (
-    fig2img,
-    get_dataset,
-    get_dataset_name_from_model,
-    get_model_and_metadata,
-)
+from model_registry import get_dataset, get_dataset_name, get_model_and_metadata
+from utils import fig2img
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +31,7 @@ async def get_shap_summary_plot(
         print("selected output is...: ", selected_output)
 
         model_and_metadata = get_model_and_metadata(model_name)
-        dataset_name = get_dataset_name_from_model(model_name)
+        dataset_name = get_dataset_name(model_name)
         dataset = get_dataset(dataset_name)
 
         # logger.debug(
@@ -115,7 +111,7 @@ async def get_shap_summary_plot(
 @router.get("/api/sample-options/{model_name}")
 async def get_sample_options(model_name: str) -> dict[str, list[str]]:
     try:
-        dataset_name = get_dataset_name_from_model(model_name)
+        dataset_name = get_dataset_name(model_name)
         dataset = get_dataset(dataset_name)
 
         dataset_sample_index_options = dataset.index.tolist()
@@ -142,7 +138,7 @@ async def get_shap_waterfall_plot(
         selected_sample = int(selected_sample[0])
 
         model_and_metadata = get_model_and_metadata(model_name)
-        dataset_name = get_dataset_name_from_model(model_name)
+        dataset_name = get_dataset_name(model_name)
         dataset = get_dataset(dataset_name)
 
         # logger.debug(
