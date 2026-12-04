@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 import json
 import pickle
 from pathlib import Path
@@ -64,93 +65,83 @@ def test_resolve_artifact_root_defaults_and_override() -> None:
     )
 
 
+@pytest.fixture(autouse=True)
+def _clear_registry_caches() -> Iterator[None]:
+    model_registry.clear_caches()
+    try:
+        yield
+    finally:
+        model_registry.clear_caches()
+
+
+@pytest.fixture
+def isolated_mlflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
+    artifact_root = (tmp_path / "mlartifacts").resolve().as_uri()
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", tracking_uri)
+    monkeypatch.setenv("MLFLOW_ARTIFACT_ROOT", artifact_root)
+    return tracking_uri
+
+
 def test_seed_registry_registers_models_tags_metrics_and_is_idempotent(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, isolated_mlflow: str
 ) -> None:
     models_dir = tmp_path / "models"
     models_dir.mkdir()
     _write_sample_bundle(models_dir / "pharma-tablets_RF.pkl")
 
-    tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
-    artifact_root = (tmp_path / "mlartifacts").resolve().as_uri()
-    monkeypatch.setenv("MLFLOW_TRACKING_URI", tracking_uri)
-    monkeypatch.setenv("MLFLOW_ARTIFACT_ROOT", artifact_root)
-    model_registry.clear_caches()
+    first = model_registry.seed_registry(models_dir=models_dir)
+    assert first == ["pharma-tablets_RF"]
 
-    try:
-        first = model_registry.seed_registry(models_dir=models_dir)
-        assert first == ["pharma-tablets_RF"]
+    second = model_registry.seed_registry(models_dir=models_dir)
+    assert second == []
 
-        second = model_registry.seed_registry(models_dir=models_dir)
-        assert second == []
+    assert model_registry.list_models() == ["pharma-tablets_RF"]
+    assert (
+        model_registry.get_dataset_name("pharma-tablets_RF") == "pharma-tablets_dataset"
+    )
 
-        assert model_registry.list_models() == ["pharma-tablets_RF"]
-        assert (
-            model_registry.get_dataset_name("pharma-tablets_RF")
-            == "pharma-tablets_dataset"
-        )
+    loaded = model_registry.get_model_and_metadata("pharma-tablets_RF")
+    assert "vapor_pressure (mmHg)" in loaded["estimators_by_output"]
 
-        loaded = model_registry.get_model_and_metadata("pharma-tablets_RF")
-        assert "vapor_pressure (mmHg)" in loaded["estimators_by_output"]
+    # Verify MLflow run recorded tags and sanitized finite metrics.
+    client = MlflowClient(tracking_uri=isolated_mlflow)
+    mv = client.get_model_version_by_alias(
+        "pharma-tablets_RF", model_registry.ACTIVE_ALIAS
+    )
+    assert mv.tags["dataset_name"] == "pharma-tablets_dataset"
+    assert json.loads(mv.tags["outputs"]) == ["vapor_pressure (mmHg)"]
+    assert mv.run_id is not None
 
-        # Verify MLflow run recorded tags and sanitized finite metrics.
-        client = MlflowClient(tracking_uri=tracking_uri)
-        mv = client.get_model_version_by_alias(
-            "pharma-tablets_RF", model_registry.ACTIVE_ALIAS
-        )
-        assert mv.tags["dataset_name"] == "pharma-tablets_dataset"
-        assert json.loads(mv.tags["outputs"]) == ["vapor_pressure (mmHg)"]
-        assert mv.run_id is not None
-
-        run = client.get_run(mv.run_id)
-        assert run.data.metrics["train.vapor_pressure_mmHg.R2"] == pytest.approx(0.99)
-        assert run.data.metrics["test.vapor_pressure_mmHg.R2"] == pytest.approx(0.85)
-        assert all("Coverage" not in key for key in run.data.metrics)
-        assert all("R2_0" not in key for key in run.data.metrics)
-    finally:
-        model_registry.clear_caches()
+    run = client.get_run(mv.run_id)
+    assert run.data.metrics["train.vapor_pressure_mmHg.R2"] == pytest.approx(0.99)
+    assert run.data.metrics["test.vapor_pressure_mmHg.R2"] == pytest.approx(0.85)
+    assert all("Coverage" not in key for key in run.data.metrics)
+    assert all("R2_0" not in key for key in run.data.metrics)
 
 
 def test_seed_registry_handles_unpicklable_bundle(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, isolated_mlflow: str
 ) -> None:
     models_dir = tmp_path / "models"
     models_dir.mkdir()
     (models_dir / "vapor-pressure_BNN.pkl").write_bytes(b"not-a-valid-pickle")
 
-    tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
-    artifact_root = (tmp_path / "mlartifacts").resolve().as_uri()
-    monkeypatch.setenv("MLFLOW_TRACKING_URI", tracking_uri)
-    monkeypatch.setenv("MLFLOW_ARTIFACT_ROOT", artifact_root)
-    model_registry.clear_caches()
-
-    try:
-        seeded = model_registry.seed_registry(models_dir=models_dir)
-        assert seeded == ["vapor-pressure_BNN"]
-        assert model_registry.list_models() == ["vapor-pressure_BNN"]
-        assert (
-            model_registry.get_dataset_name("vapor-pressure_BNN")
-            == "vapor-pressure_dataset"
-        )
-    finally:
-        model_registry.clear_caches()
+    seeded = model_registry.seed_registry(models_dir=models_dir)
+    assert seeded == ["vapor-pressure_BNN"]
+    assert model_registry.list_models() == ["vapor-pressure_BNN"]
+    assert (
+        model_registry.get_dataset_name("vapor-pressure_BNN")
+        == "vapor-pressure_dataset"
+    )
 
 
-def test_missing_model_raises_key_error(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    tracking_uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
-    monkeypatch.setenv("MLFLOW_TRACKING_URI", tracking_uri)
-    model_registry.clear_caches()
-
-    try:
-        assert model_registry.list_models() == []
-        with pytest.raises(KeyError, match="not found in registry"):
-            model_registry.get_dataset_name("does_not_exist")
-        with pytest.raises(KeyError, match="not found in registry"):
-            model_registry.get_model_and_metadata("does_not_exist")
-    finally:
-        model_registry.clear_caches()
+def test_missing_model_raises_key_error(isolated_mlflow: str) -> None:
+    assert model_registry.list_models() == []
+    with pytest.raises(KeyError, match="not found in registry"):
+        model_registry.get_dataset_name("does_not_exist")
+    with pytest.raises(KeyError, match="not found in registry"):
+        model_registry.get_model_and_metadata("does_not_exist")
 
 
 def test_get_dataset_loads_and_caches_dataframe(
@@ -163,11 +154,7 @@ def test_get_dataset_loads_and_caches_dataframe(
         pickle.dump(expected, f)
 
     monkeypatch.setattr(model_registry, "DATASETS_DIR", datasets_dir)
-    model_registry.clear_caches()
 
-    try:
-        loaded = model_registry.get_dataset("demo_dataset")
-        pd.testing.assert_frame_equal(loaded, expected)
-        assert model_registry.get_dataset("demo_dataset") is loaded
-    finally:
-        model_registry.clear_caches()
+    loaded = model_registry.get_dataset("demo_dataset")
+    pd.testing.assert_frame_equal(loaded, expected)
+    assert model_registry.get_dataset("demo_dataset") is loaded
