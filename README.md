@@ -77,6 +77,20 @@ Tests live in `frontend/tests/`. This is a small suite focused on dataset-genera
 
 NOTE: Dataset filenames **must** be in the format `{dataset-name}_dataset.pkl`, where `{dataset-name}` CANNOT contain underscores!
 
+Models are served through an MLflow Model Registry (`backend/model_registry.py`) backed by a local SQLite database (`backend/mlflow.db`) and artifact directory (`backend/mlartifacts/`), both gitignored. Seed the registry from `backend/models/*.pkl` with:
+
+```bash
+python backend/model_registry.py
+```
+
+If `MLFLOW_TRACKING_URI` is unset and the local registry is empty, the backend seeds it automatically on first request. To inspect registered models and metrics locally:
+
+```bash
+mlflow ui --backend-store-uri sqlite:///backend/mlflow.db
+```
+
+Set `MLFLOW_TRACKING_URI` (and optionally `MLFLOW_ARTIFACT_ROOT`) to point at an external MLflow store.
+
 ## Environment variables
 
 The Dataset Generator AI chat defaults to Groq, which requires a Groq API key. Create a `.env` file in the repo root:

@@ -38,6 +38,7 @@ COPY backend/main.py ./
 COPY backend/config.py ./
 COPY backend/chat/ ./chat/
 COPY backend/database.py ./
+COPY backend/model_registry.py ./
 COPY backend/utils.py ./
 COPY backend/modeling.py ./
 COPY backend/model_training.py ./
@@ -48,6 +49,7 @@ COPY backend/routers/ ./routers/
 
 WORKDIR /app
 RUN uv sync --python 3.11 --extra cpu --no-dev
+RUN /app/.venv/bin/python /app/backend/model_registry.py
 
 
 #############################

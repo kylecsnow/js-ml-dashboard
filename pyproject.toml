@@ -22,6 +22,7 @@ dependencies = [
     "langchain-openai>=1.0.0,<2.0.0",
     "langgraph>=1.0.0,<2.0.0",
     "matplotlib>=3.10.1,<4.0.0",
+    "mlflow>=3.0.0,<4.0.0",
     "mordred>=1.2.0,<2.0.0",
     "mypy<2.0.0",
     "ngboost>=0.5.5,<0.6.0",
