@@ -11,3 +11,6 @@ secrets:
   GROQ_API_KEY: ""
   OPENAI_API_KEY: ""
   LANGSMITH_API_KEY: ""
+  # Optional admin passphrase login (leave empty for guest-only mode):
+  ADMIN_PASSWORD: ""
+  AUTH_SESSION_SECRET: ""

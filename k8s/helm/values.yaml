@@ -21,6 +21,7 @@ env:  # non-secret environment variables (ConfigMap)
   POSTGRES_HOST: js-ml-dashboard-db  # must match the Postgres Service / StatefulSet name
   POSTGRES_PORT: "5432"
   POSTGRES_DB: js_ml_dashboard
+  AUTH_ADMIN_ONLY_FEATURES: ""
 
 postgres:
   image: postgres:16
@@ -39,3 +40,5 @@ secrets:
   GROQ_API_KEY: ""
   OPENAI_API_KEY: ""
   LANGSMITH_API_KEY: ""
+  ADMIN_PASSWORD: ""
+  AUTH_SESSION_SECRET: ""
