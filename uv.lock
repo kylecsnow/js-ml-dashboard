@@ -1847,6 +1847,7 @@ dependencies = [
     { name = "ddgs" },
     { name = "fastapi" },
     { name = "groq" },
+    { name = "httpx" },
     { name = "jupyter" },
     { name = "jupyterlab" },
     { name = "langchain" },
@@ -1884,7 +1885,6 @@ cpu = [
     { name = "torch", version = "2.2.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine != 'aarch64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux')" },
 ]
 dev = [
-    { name = "httpx" },
     { name = "pytest" },
     { name = "pytest-cov" },
 ]
@@ -1896,7 +1896,7 @@ requires-dist = [
     { name = "ddgs", specifier = ">=9.0.0,<10.0.0" },
     { name = "fastapi", specifier = "==0.115.4" },
     { name = "groq", specifier = ">=0.30.0,<1.0.0" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27.0,<1.0.0" },
+    { name = "httpx", specifier = ">=0.27.0,<1.0.0" },
     { name = "jupyter", specifier = ">=1.1.1,<2.0.0" },
     { name = "jupyterlab", specifier = ">=4.3.5,<5.0.0" },
     { name = "langchain", specifier = ">=1.0.0,<2.0.0" },
