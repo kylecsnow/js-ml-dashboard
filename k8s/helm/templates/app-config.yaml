@@ -10,3 +10,4 @@ data:
   POSTGRES_HOST: {{ .Values.env.POSTGRES_HOST }}
   POSTGRES_PORT: {{ .Values.env.POSTGRES_PORT | quote }}
   POSTGRES_DB: {{ .Values.env.POSTGRES_DB }}
+  AUTH_ADMIN_ONLY_FEATURES: {{ .Values.env.AUTH_ADMIN_ONLY_FEATURES | default "" | quote }}

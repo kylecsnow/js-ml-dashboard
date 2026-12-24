@@ -118,6 +118,23 @@ LANGSMITH_TRACING="true"
 LANGSMITH_API_KEY=your_key_here
 ```
 
+### Admin passphrase (optional)
+
+The site is guest-mode by default. To unlock admin-only pages and actions, set both:
+
+```bash
+ADMIN_PASSWORD=choose-a-long-passphrase
+AUTH_SESSION_SECRET=a-separate-random-32-byte-secret
+```
+
+`AUTH_SESSION_SECRET` signs the session cookie; do not reuse the passphrase. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Then sign in from the quiet "Sign in" link on the homepage.
+
+To lock already-wired features without code changes:
+
+```bash
+AUTH_ADMIN_ONLY_FEATURES=schemas.write,chat.dataset_generator
+```
+
 
 ## Deploying the app to AWS
 
