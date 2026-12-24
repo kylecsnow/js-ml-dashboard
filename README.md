@@ -34,7 +34,6 @@ python main.py
 
 With both the frontend and backend running, open [http://localhost:8777](http://localhost:8777) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 ## Development
 

@@ -2,34 +2,36 @@ import argparse
 import logging
 
 import uvicorn
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-
-from config import load_app_env
-from routers import chat, dataset_generator, meta, models, molecular, schemas, shap
-
-load_app_env()
-
-app = FastAPI()
-app.include_router(chat.router)
-app.include_router(meta.router)
-app.include_router(models.router)
-app.include_router(shap.router)
-app.include_router(molecular.router)
-app.include_router(dataset_generator.router)
-app.include_router(schemas.router)
-
-# Add CORS middleware to allow requests from your Next.js frontend
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:8777"],
-    # allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 logging.basicConfig(level=logging.INFO)
+
+if __name__ != "__main__":
+    from fastapi import FastAPI
+    from fastapi.middleware.cors import CORSMiddleware
+
+    from config import load_app_env
+    from routers import chat, dataset_generator, meta, models, molecular, schemas, shap
+
+    load_app_env()
+
+    app = FastAPI()
+    app.include_router(chat.router)
+    app.include_router(meta.router)
+    app.include_router(models.router)
+    app.include_router(shap.router)
+    app.include_router(molecular.router)
+    app.include_router(dataset_generator.router)
+    app.include_router(schemas.router)
+
+    # Add CORS middleware to allow requests from your Next.js frontend
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:8777"],
+        # allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 
 def parse_args() -> argparse.Namespace:
