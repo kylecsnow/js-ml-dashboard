@@ -10,11 +10,21 @@ if __name__ != "__main__":
     from fastapi.middleware.cors import CORSMiddleware
 
     from config import load_app_env
-    from routers import chat, dataset_generator, meta, models, molecular, schemas, shap
+    from routers import (
+        auth,
+        chat,
+        dataset_generator,
+        meta,
+        models,
+        molecular,
+        schemas,
+        shap,
+    )
 
     load_app_env()
 
     app = FastAPI()
+    app.include_router(auth.router)
     app.include_router(chat.router)
     app.include_router(meta.router)
     app.include_router(models.router)

@@ -36,6 +36,7 @@ WORKDIR /app/backend
 # COPY backend/ ./
 COPY backend/main.py ./
 COPY backend/config.py ./
+COPY backend/auth/ ./auth/
 COPY backend/chat/ ./chat/
 COPY backend/database.py ./
 COPY backend/model_registry.py ./

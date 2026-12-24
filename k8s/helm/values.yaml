@@ -21,6 +21,10 @@ env:  # non-secret environment variables (ConfigMap)
   POSTGRES_HOST: js-ml-dashboard-db  # must match the Postgres Service / StatefulSet name
   POSTGRES_PORT: "5432"
   POSTGRES_DB: js_ml_dashboard
+  OAUTH_ADMIN_EMAILS: ""
+  OAUTH_ALLOWED_EMAILS: ""
+  OAUTH_ADMIN_ONLY_FEATURES: ""
+  OAUTH_REDIRECT_BASE_URL: ""
 
 postgres:
   image: postgres:16
@@ -39,3 +43,8 @@ secrets:
   GROQ_API_KEY: ""
   OPENAI_API_KEY: ""
   LANGSMITH_API_KEY: ""
+  OAUTH_SESSION_SECRET: ""
+  GOOGLE_OAUTH_CLIENT_ID: ""
+  GOOGLE_OAUTH_CLIENT_SECRET: ""
+  GITHUB_OAUTH_CLIENT_ID: ""
+  GITHUB_OAUTH_CLIENT_SECRET: ""

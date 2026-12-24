@@ -11,3 +11,9 @@ secrets:
   GROQ_API_KEY: ""
   OPENAI_API_KEY: ""
   LANGSMITH_API_KEY: ""
+  # Optional OAuth admin mode (leave empty for guest-only mode):
+  OAUTH_SESSION_SECRET: ""
+  GOOGLE_OAUTH_CLIENT_ID: ""
+  GOOGLE_OAUTH_CLIENT_SECRET: ""
+  GITHUB_OAUTH_CLIENT_ID: ""
+  GITHUB_OAUTH_CLIENT_SECRET: ""
