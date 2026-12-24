@@ -8,6 +8,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import MenuIcon from '@mui/icons-material/Menu';
 import SidebarTooltip from './SidebarTooltip';
+import { useAuth } from '../contexts/AuthContext';
 
 const MIN_SIDEBAR_WIDTH = 180;
 const DEFAULT_SIDEBAR_WIDTH = 256;
@@ -17,11 +18,17 @@ type NavItem = {
   href: string;
   label: string;
   tooltip: string;
+  /** Flag a page as admin-only so it is hidden in guest mode. */
+  adminOnly?: boolean;
+  /** Optional feature key from `backend/auth/policy.py`. */
+  feature?: string;
 };
 
 type NavSection = {
-  id: 'ml-dashboard' | 'bonus';
+  id: 'ml-dashboard' | 'bonus' | 'admin';
   label: string;
+  adminOnly?: boolean;
+  feature?: string;
   items: readonly NavItem[];
 };
 
@@ -103,11 +110,25 @@ const NAV_SECTIONS: readonly NavSection[] = [
       },
     ],
   },
+  {
+    id: 'admin',
+    label: 'Admin',
+    feature: 'admin.page',
+    items: [
+      {
+        href: '/admin',
+        label: 'Access & Session',
+        tooltip: 'Inspect the current admin session and active feature access policies.',
+        feature: 'admin.page',
+      },
+    ],
+  },
 ];
 
 const DEFAULT_OPEN_SECTIONS: Record<NavSection['id'], boolean> = {
   'ml-dashboard': true,
   bonus: true,
+  admin: true,
 };
 
 function isActivePath(href: string, pathName: string) {
@@ -134,6 +155,7 @@ const TOGGLE_TAB_CLASS =
 
 export default function Sidebar() {
   const pathName = usePathname();
+  const { authenticated, can, logout, user } = useAuth();
   const [width, setWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -234,6 +256,19 @@ export default function Sidebar() {
     });
   };
 
+  const isNavAllowed = (entry: { adminOnly?: boolean; feature?: string }) => {
+    if (entry.feature) return can(entry.feature);
+    if (entry.adminOnly) return can();
+    return true;
+  };
+
+  const visibleSections = NAV_SECTIONS.filter(isNavAllowed)
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(isNavAllowed),
+    }))
+    .filter((section) => section.items.length > 0);
+
   return (
     <>
       {!mobileOpen && (
@@ -309,7 +344,7 @@ export default function Sidebar() {
             <NavLink item={HOME_ITEM} active={isActivePath(HOME_ITEM.href, pathName)} />
             <NavLink item={ABOUT_ITEM} active={isActivePath(ABOUT_ITEM.href, pathName)} />
 
-            {NAV_SECTIONS.map((section) => {
+            {visibleSections.map((section) => {
               const isOpen = openSections[section.id];
               const panelId = `sidebar-section-${section.id}`;
               return (
@@ -338,6 +373,19 @@ export default function Sidebar() {
               );
             })}
           </nav>
+
+          {authenticated && user && (
+            <div className="mt-6 border-t border-black/10 pt-3 text-xs text-neutral-700">
+              <p className="truncate font-medium text-neutral-900">Admin</p>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="mt-1 text-[11px] text-neutral-600 underline hover:text-black"
+              >
+                Sign out
+              </button>
+            </div>
+          )}
 
           <div
             className="absolute top-0 right-0 z-10 hidden h-full w-1.5 cursor-ew-resize hover:bg-blue-400/40 active:bg-blue-500/50 sm:block"

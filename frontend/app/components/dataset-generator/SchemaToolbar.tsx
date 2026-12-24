@@ -2,6 +2,7 @@
 
 import type { RefObject } from 'react';
 import type { SavedSchemaEntry } from '../../dataset-generator/types';
+import AdminOnly from '../auth/AdminOnly';
 
 interface SchemaToolbarProps {
   savedSchemas: SavedSchemaEntry[];
@@ -26,12 +27,14 @@ const SchemaToolbar = ({
 }: SchemaToolbarProps) => {
   return (
     <div className="mb-4 flex items-center gap-2">
-      <button
-        onClick={onOpenSaveModal}
-        className="px-4 py-2 bg-indigo-500 text-white rounded hover:bg-indigo-600"
-      >
-        Save Schema
-      </button>
+      <AdminOnly feature="schemas.write">
+        <button
+          onClick={onOpenSaveModal}
+          className="px-4 py-2 bg-indigo-500 text-white rounded hover:bg-indigo-600"
+        >
+          Save Schema
+        </button>
+      </AdminOnly>
 
       <div className="relative" ref={dropdownRef}>
         <button
@@ -56,28 +59,30 @@ const SchemaToolbar = ({
                   >
                     {schema.name}
                   </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenRenameModal(schema);
-                    }}
-                    className="ml-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-sm flex-shrink-0"
-                    title="Rename schema"
-                    aria-label={`Rename ${schema.name}`}
-                  >
-                    ✎
-                  </button>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenDeleteModal(schema);
-                    }}
-                    className="ml-2 text-red-500 hover:text-red-700 text-sm flex-shrink-0"
-                    title="Delete schema"
-                    aria-label={`Delete ${schema.name}`}
-                  >
-                    ✕
-                  </button>
+                  <AdminOnly feature="schemas.write">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenRenameModal(schema);
+                      }}
+                      className="ml-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 text-sm flex-shrink-0"
+                      title="Rename schema"
+                      aria-label={`Rename ${schema.name}`}
+                    >
+                      ✎
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenDeleteModal(schema);
+                      }}
+                      className="ml-2 text-red-500 hover:text-red-700 text-sm flex-shrink-0"
+                      title="Delete schema"
+                      aria-label={`Delete ${schema.name}`}
+                    >
+                      ✕
+                    </button>
+                  </AdminOnly>
                 </div>
               ))
             )}
