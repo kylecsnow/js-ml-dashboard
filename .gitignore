@@ -71,6 +71,10 @@ mlflow.db-*
 mlartifacts/
 mlruns/
 
+# Datasets written by quick_dataset_eval.py. Already-tracked seed datasets
+# are unaffected. Force-add a new official dataset with `git add -f`.
+backend/datasets/*_dataset.pkl
+
 # Flask stuff:
 instance/
 .webassets-cache

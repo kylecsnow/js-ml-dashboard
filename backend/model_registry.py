@@ -4,6 +4,7 @@ import math
 import os
 import pickle
 import re
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Mapping, cast
@@ -181,6 +182,50 @@ def _list_active_models(client: MlflowClient) -> list[str]:
     return sorted(names)
 
 
+def _publish_bundle(
+    client: MlflowClient,
+    experiment_id: str,
+    model_name: str,
+    bundle_path: Path,
+    dataset_name: str,
+) -> None:
+    """Log a bundle pickle as an MLflow run and point the active alias at it."""
+    bundle_artifact_path = f"{BUNDLE_ARTIFACT_DIR}/{bundle_path.name}"
+    extra_tags, metrics = _extract_bundle_metadata(bundle_path)
+    tags = {
+        DATASET_NAME_TAG: dataset_name,
+        BUNDLE_ARTIFACT_PATH_TAG: bundle_artifact_path,
+        **extra_tags,
+    }
+
+    run = client.create_run(experiment_id=experiment_id, run_name=model_name)
+    run_id = run.info.run_id
+    try:
+        client.log_artifact(run_id, str(bundle_path), artifact_path=BUNDLE_ARTIFACT_DIR)
+        for tag_key, tag_value in tags.items():
+            client.set_tag(run_id, tag_key, tag_value)
+        for metric_key, metric_value in metrics.items():
+            client.log_metric(run_id, metric_key, metric_value)
+        client.set_terminated(run_id, status="FINISHED")
+    except Exception:
+        client.set_terminated(run_id, status="FAILED")
+        raise
+
+    try:
+        client.create_registered_model(model_name)
+    except MlflowException as exc:
+        if exc.error_code != "RESOURCE_ALREADY_EXISTS":
+            raise
+
+    version = client.create_model_version(
+        name=model_name,
+        source=f"runs:/{run_id}/{BUNDLE_ARTIFACT_DIR}",
+        run_id=run_id,
+        tags=tags,
+    )
+    client.set_registered_model_alias(model_name, ACTIVE_ALIAS, version.version)
+
+
 def seed_registry(
     models_dir: Path = SEED_MODELS_DIR,
     tracking_uri: str | None = None,
@@ -202,49 +247,57 @@ def seed_registry(
         model_name = bundle_path.stem
         if _has_alias(client, model_name, ACTIVE_ALIAS):
             continue
-
         dataset_name = _derive_seed_dataset_name(model_name)
-        bundle_artifact_path = f"{BUNDLE_ARTIFACT_DIR}/{bundle_path.name}"
-        extra_tags, metrics = _extract_bundle_metadata(bundle_path)
-        tags = {
-            DATASET_NAME_TAG: dataset_name,
-            BUNDLE_ARTIFACT_PATH_TAG: bundle_artifact_path,
-            **extra_tags,
-        }
-
-        run = client.create_run(experiment_id=experiment_id, run_name=model_name)
-        run_id = run.info.run_id
-        try:
-            client.log_artifact(
-                run_id, str(bundle_path), artifact_path=BUNDLE_ARTIFACT_DIR
-            )
-            for tag_key, tag_value in tags.items():
-                client.set_tag(run_id, tag_key, tag_value)
-            for metric_key, metric_value in metrics.items():
-                client.log_metric(run_id, metric_key, metric_value)
-            client.set_terminated(run_id, status="FINISHED")
-        except Exception:
-            client.set_terminated(run_id, status="FAILED")
-            raise
-
-        try:
-            client.create_registered_model(model_name)
-        except MlflowException as exc:
-            if exc.error_code != "RESOURCE_ALREADY_EXISTS":
-                raise
-
-        version = client.create_model_version(
-            name=model_name,
-            source=f"runs:/{run_id}/{BUNDLE_ARTIFACT_DIR}",
-            run_id=run_id,
-            tags=tags,
+        _publish_bundle(
+            client, experiment_id, model_name, bundle_path, dataset_name
         )
-        client.set_registered_model_alias(model_name, ACTIVE_ALIAS, version.version)
         seeded.append(model_name)
 
     if seeded:
         clear_caches()
     return seeded
+
+
+def register_bundle(
+    model_name: str,
+    bundle: dict[str, Any],
+    dataset: pd.DataFrame,
+    dataset_name: str | None = None,
+    tracking_uri: str | None = None,
+    artifact_root: str | None = None,
+) -> str:
+    """Register an in-memory dashboard bundle and persist its dataset pickle.
+
+    Always creates a new model version and moves the ``active`` alias to it, so
+    re-running a trainer replaces what the app serves. The dataset is written to
+    ``DATASETS_DIR / {dataset_name}.pkl`` because ``get_dataset`` still loads
+    from that directory.
+    """
+    resolved_dataset_name = dataset_name or _derive_seed_dataset_name(model_name)
+    DATASETS_DIR.mkdir(parents=True, exist_ok=True)
+    dataset_path = DATASETS_DIR / f"{resolved_dataset_name}.pkl"
+    with dataset_path.open("wb") as handle:
+        pickle.dump(dataset, handle)
+
+    client = _get_client(tracking_uri)
+    resolved_artifact_root = artifact_root or resolve_artifact_root()
+    experiment_id = _get_or_create_experiment(
+        client, EXPERIMENT_NAME, resolved_artifact_root
+    )
+
+    with tempfile.TemporaryDirectory() as tmp:
+        bundle_path = Path(tmp) / f"{model_name}.pkl"
+        with bundle_path.open("wb") as handle:
+            pickle.dump(bundle, handle)
+        _publish_bundle(
+            client, experiment_id, model_name, bundle_path, resolved_dataset_name
+        )
+
+    clear_caches()
+    logger.info(
+        "Registered model '%s' (dataset '%s')", model_name, resolved_dataset_name
+    )
+    return model_name
 
 
 def _get_active_model_version(model_name: str) -> ModelVersion:
