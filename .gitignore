@@ -76,8 +76,8 @@ mlruns/
 # are unaffected. Force-add a new official dataset with `git add -f`.
 backend/datasets/*_dataset.pkl
 
-# Hashed admin account created on first visit to /admin.
-backend/data/admin.json
+# Hashed admin account from `python -m auth.create_admin`.
+backend/admin.json
 
 # Flask stuff:
 instance/

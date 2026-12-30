@@ -49,6 +49,7 @@ def test_load_auth_settings_defaults() -> None:
     assert settings.cookie_secure is None
     assert settings.session_max_age_seconds == 60 * 60 * 24 * 7
     assert settings.credentials_path.name == "admin.json"
+    assert settings.credentials_path.parent.name == "backend"
     assert settings.account_json == ""
 
 

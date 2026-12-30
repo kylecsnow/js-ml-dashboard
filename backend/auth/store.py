@@ -9,9 +9,7 @@ from pathlib import Path
 import re
 import secrets
 
-DEFAULT_CREDENTIALS_PATH = (
-    Path(__file__).resolve().parent.parent / "data" / "admin.json"
-)
+DEFAULT_CREDENTIALS_PATH = Path(__file__).resolve().parent.parent / "admin.json"
 PBKDF2_ITERATIONS = 600_000
 MIN_PASSWORD_LENGTH = 8
 _USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")

@@ -15,4 +15,3 @@ services:
       - ./backend/models:/app/backend/models
       - ./backend/datasets:/app/backend/datasets
       - ./backend/schemas.db:/app/backend/schemas.db
-      - ./backend/data:/app/backend/data

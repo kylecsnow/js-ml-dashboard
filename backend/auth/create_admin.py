@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--path",
-        help="Override the admin.json path. Defaults to backend/data/admin.json.",
+        help="Override the admin.json path. Defaults to backend/admin.json.",
     )
     args = parser.parse_args(argv)
     password = args.password if args.password else getpass("Password: ")

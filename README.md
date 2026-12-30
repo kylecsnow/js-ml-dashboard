@@ -130,10 +130,10 @@ From `backend/`:
 python -m auth.create_admin --username kyle
 ```
 
-That writes `backend/data/admin.json` (gitignored) and prints the same JSON to
+That writes `backend/admin.json` (gitignored) and prints the same JSON to
 stdout. Delete the file and rerun the command to choose a new username and
-password. `docker compose` mounts `backend/data`, so local containers reuse
-that file.
+password. For `docker compose`, put that JSON in `ADMIN_ACCOUNT_JSON` (same as
+production) or bind-mount `./backend/admin.json` after the file exists.
 
 On AWS App Runner the container disk is empty after each deploy. Paste that
 printed JSON into Secrets Manager, then set the App Runner environment variable
