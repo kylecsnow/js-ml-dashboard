@@ -43,9 +43,6 @@ export default function AdminPageGate({
     <div className="flex flex-1 items-center justify-center p-6 sm:p-10">
       <div className="w-full max-w-md space-y-5 rounded-3xl border border-slate-200 bg-white p-8 shadow-[0_24px_80px_rgba(87,102,129,0.12)]">
         <div className="space-y-2">
-          <p className="font-[family-name:var(--font-geist-mono)] text-xs uppercase tracking-[0.22em] text-slate-500">
-            Restricted area
-          </p>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-800">{title}</h1>
           <p className="text-sm text-slate-600">{description}</p>
         </div>

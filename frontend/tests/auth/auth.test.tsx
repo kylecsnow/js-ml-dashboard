@@ -12,6 +12,7 @@ import {
 import { useAdminAction } from '../../app/auth/useAdminAction';
 import AdminOnly from '../../app/components/auth/AdminOnly';
 import AdminPageGate from '../../app/components/auth/AdminPageGate';
+import AdminSessionBadge from '../../app/components/auth/AdminSessionBadge';
 import Sidebar from '../../app/components/Sidebar';
 import AdminPage from '../../app/admin/page';
 
@@ -203,7 +204,7 @@ describe('Sidebar admin filtering', () => {
     localStorage.clear();
   });
 
-  it('does not advertise /admin in the sidebar for guests or admins', () => {
+  it('does not advertise /admin or render Sign out in the sidebar', () => {
     const { unmount } = renderWithAuth(<Sidebar />, GUEST_SESSION);
     const guestNav = screen.getByRole('navigation', { name: 'Sidebar', hidden: true });
     expect(within(guestNav).queryByRole('link', { name: /Access & Session/, hidden: true })).not.toBeInTheDocument();
@@ -213,7 +214,58 @@ describe('Sidebar admin filtering', () => {
     renderWithAuth(<Sidebar />, ADMIN_SESSION);
     const nav = screen.getByRole('navigation', { name: 'Sidebar', hidden: true });
     expect(within(nav).queryByRole('link', { name: /Access & Session/, hidden: true })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+  });
+});
+
+describe('AdminSessionBadge', () => {
+  beforeEach(() => {
+    navMock.pathname = '/overview';
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('renders nothing for guests and on /admin', () => {
+    const { unmount } = renderWithAuth(<AdminSessionBadge />, GUEST_SESSION);
+    expect(screen.queryByRole('region', { name: 'Admin session' })).not.toBeInTheDocument();
+    unmount();
+
+    navMock.pathname = '/admin';
+    renderWithAuth(<AdminSessionBadge />, ADMIN_SESSION);
+    expect(screen.queryByRole('region', { name: 'Admin session' })).not.toBeInTheDocument();
+  });
+
+  it('renders the signed-in admin badge and signs out on click', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn(async (input: RequestInfo) => {
+      const url = String(input);
+      if (url.includes('/api/auth/logout')) {
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(GUEST_SESSION), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderWithAuth(<AdminSessionBadge />, ADMIN_SESSION);
+    const badge = screen.getByRole('region', { name: 'Admin session' });
+    expect(within(badge).getByRole('link', { name: 'kyle' })).toHaveAttribute('href', '/admin');
+
+    await user.click(within(badge).getByRole('button', { name: 'Sign out' }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/auth/logout',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Admin session' })).not.toBeInTheDocument();
+    });
   });
 });
 

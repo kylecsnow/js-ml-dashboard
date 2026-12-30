@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from './contexts/AuthContext';
 import { ModelProvider } from './contexts/ModelContext';
+import AdminSessionBadge from './components/auth/AdminSessionBadge';
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -35,6 +36,7 @@ export default function RootLayout({
       >
         <AuthProvider>
           <ModelProvider>
+            <AdminSessionBadge />
             {children}
           </ModelProvider>
         </AuthProvider>

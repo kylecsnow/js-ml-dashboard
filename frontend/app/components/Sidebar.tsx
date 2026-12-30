@@ -141,7 +141,7 @@ const TOGGLE_TAB_CLASS =
 
 export default function Sidebar() {
   const pathName = usePathname();
-  const { authenticated, can, logout, user } = useAuth();
+  const { can } = useAuth();
   const [width, setWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -359,19 +359,6 @@ export default function Sidebar() {
               );
             })}
           </nav>
-
-          {authenticated && user && (
-            <div className="mt-6 border-t border-black/10 pt-3 text-xs text-neutral-700">
-              <p className="truncate font-medium text-neutral-900">{user.name}</p>
-              <button
-                type="button"
-                onClick={() => void logout()}
-                className="mt-1 text-[11px] text-neutral-600 underline hover:text-black"
-              >
-                Sign out
-              </button>
-            </div>
-          )}
 
           <div
             className="absolute top-0 right-0 z-10 hidden h-full w-1.5 cursor-ew-resize hover:bg-blue-400/40 active:bg-blue-500/50 sm:block"
