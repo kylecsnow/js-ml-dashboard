@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { AuthProvider } from './contexts/AuthContext';
 import { ModelProvider } from './contexts/ModelContext';
 
 const geistSans = localFont({
@@ -32,9 +33,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <ModelProvider>
-          {children}
-        </ModelProvider>
+        <AuthProvider>
+          <ModelProvider>
+            {children}
+          </ModelProvider>
+        </AuthProvider>
       </body>
     </html>
   );

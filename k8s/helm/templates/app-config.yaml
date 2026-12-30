@@ -10,3 +10,7 @@ data:
   POSTGRES_HOST: {{ .Values.env.POSTGRES_HOST }}
   POSTGRES_PORT: {{ .Values.env.POSTGRES_PORT | quote }}
   POSTGRES_DB: {{ .Values.env.POSTGRES_DB }}
+  OAUTH_ADMIN_EMAILS: {{ .Values.env.OAUTH_ADMIN_EMAILS | default "" | quote }}
+  OAUTH_ALLOWED_EMAILS: {{ .Values.env.OAUTH_ALLOWED_EMAILS | default "" | quote }}
+  OAUTH_ADMIN_ONLY_FEATURES: {{ .Values.env.OAUTH_ADMIN_ONLY_FEATURES | default "" | quote }}
+  OAUTH_REDIRECT_BASE_URL: {{ .Values.env.OAUTH_REDIRECT_BASE_URL | default "" | quote }}
