@@ -9,7 +9,6 @@ export interface AuthSession {
   mode: 'guest' | 'authenticated';
   authenticated: boolean;
   is_admin: boolean;
-  setup_required: boolean;
   user: AuthUser | null;
   features: Record<string, boolean>;
 }
@@ -29,7 +28,6 @@ export const GUEST_SESSION: AuthSession = {
   mode: 'guest',
   authenticated: false,
   is_admin: false,
-  setup_required: true,
   user: null,
   features: { ...DEFAULT_GUEST_FEATURES },
 };

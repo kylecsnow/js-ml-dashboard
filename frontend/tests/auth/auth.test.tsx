@@ -53,7 +53,6 @@ const ADMIN_SESSION: AuthSession = {
   mode: 'authenticated',
   authenticated: true,
   is_admin: true,
-  setup_required: false,
   user: { role: 'admin', name: 'kyle' },
   features: {
     'admin.page': true,
@@ -64,7 +63,6 @@ const ADMIN_SESSION: AuthSession = {
 
 const CONFIGURED_GUEST: AuthSession = {
   ...GUEST_SESSION,
-  setup_required: false,
 };
 
 function renderWithAuth(ui: ReactNode, session: AuthSession = GUEST_SESSION) {
@@ -231,10 +229,12 @@ describe('AdminPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the first-run create-account form when no admin exists', () => {
+  it('shows a sign-in form, never a create-account form', () => {
     renderWithAuth(<AdminPage />, GUEST_SESSION);
-    expect(screen.getByRole('heading', { name: 'Create admin account' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Create admin account' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create account' })).not.toBeInTheDocument();
   });
 
   it('submits username and password and stays on /admin when next is /admin', async () => {
@@ -258,7 +258,6 @@ describe('AdminPage', () => {
             mode: 'authenticated',
             authenticated: true,
             is_admin: true,
-            setup_required: false,
             user: { role: 'admin', name: 'kyle' },
             features: ADMIN_SESSION.features,
           }),

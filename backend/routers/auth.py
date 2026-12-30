@@ -1,4 +1,4 @@
-"""Admin setup, login, logout, session, and status endpoints."""
+"""Admin login, logout, session, and status endpoints."""
 
 from typing import Any
 
@@ -13,12 +13,7 @@ from auth.session import (
     SESSION_COOKIE_NAME,
     create_session_token,
 )
-from auth.store import (
-    AccountExistsError,
-    InvalidCredentialsError,
-    create_account,
-    verify_login,
-)
+from auth.store import verify_login
 
 router = APIRouter()
 
@@ -37,12 +32,11 @@ def _is_https_request(request: Request, settings: AuthSettings) -> bool:
     return request.url.scheme == "https"
 
 
-def _session_payload(user: AuthUser | None, settings: AuthSettings) -> dict[str, Any]:
+def _session_payload(user: AuthUser | None) -> dict[str, Any]:
     return {
         "mode": "authenticated" if user is not None else "guest",
         "authenticated": user is not None,
         "is_admin": user.is_admin if user is not None else False,
-        "setup_required": settings.setup_required,
         "user": user.to_public_dict() if user is not None else None,
         "features": evaluate_features(user),
     }
@@ -72,42 +66,9 @@ def _set_session_cookie(
 async def auth_me(
     response: Response,
     user: AuthUser | None = Depends(get_current_user),
-    settings: AuthSettings = Depends(get_auth_settings),
 ) -> dict[str, Any]:
     response.headers["Cache-Control"] = "no-store"
-    return _session_payload(user, settings)
-
-
-@router.post("/api/auth/setup")
-async def auth_setup(
-    request: Request,
-    response: Response,
-    body: AuthCredentials,
-    settings: AuthSettings = Depends(get_auth_settings),
-) -> dict[str, Any]:
-    if not settings.setup_required:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Admin account already exists.",
-        )
-    try:
-        account = create_account(
-            settings.credentials_path, body.username, body.password
-        )
-    except InvalidCredentialsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
-        ) from exc
-    except AccountExistsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Admin account already exists.",
-        ) from exc
-
-    user = AuthUser(role="admin", name=account.username)
-    _set_session_cookie(request, response, user, settings, account.session_secret)
-    return _session_payload(user, settings)
+    return _session_payload(user)
 
 
 @router.post("/api/auth/login")
@@ -118,12 +79,7 @@ async def auth_login(
     settings: AuthSettings = Depends(get_auth_settings),
 ) -> dict[str, Any]:
     account = settings.load_account()
-    if account is None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Create an admin account first.",
-        )
-    if not verify_login(body.username, body.password, account):
+    if account is None or not verify_login(body.username, body.password, account):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username or password.",
@@ -131,7 +87,7 @@ async def auth_login(
 
     user = AuthUser(role="admin", name=account.username)
     _set_session_cookie(request, response, user, settings, account.session_secret)
-    return _session_payload(user, settings)
+    return _session_payload(user)
 
 
 @router.post("/api/auth/logout")

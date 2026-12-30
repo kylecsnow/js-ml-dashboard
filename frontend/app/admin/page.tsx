@@ -28,22 +28,19 @@ interface AdminStatusResponse {
 function AdminAuthCard() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { login, setup, setupRequired } = useAuth();
+  const { login } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const nextPath = sanitizeNextPath(searchParams.get("next"));
-  const isSetup = setupRequired;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
-    const failure = isSetup
-      ? await setup(username, password)
-      : await login(username, password);
+    const failure = await login(username, password);
     setSubmitting(false);
     if (failure) {
       setError(failure);
@@ -62,14 +59,8 @@ function AdminAuthCard() {
           <p className="font-[family-name:var(--font-geist-mono)] text-xs uppercase tracking-[0.22em] text-slate-500">
             Admin
           </p>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-800">
-            {isSetup ? "Create admin account" : "Sign in"}
-          </h1>
-          <p className="text-sm text-slate-600">
-            {isSetup
-              ? "Choose a username and password. This is the only admin account."
-              : "Enter the admin username and password."}
-          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-800">Sign in</h1>
+          <p className="text-sm text-slate-600">Enter the admin username and password.</p>
         </div>
 
         {error && (
@@ -99,12 +90,11 @@ function AdminAuthCard() {
             <input
               type="password"
               name="password"
-              autoComplete={isSetup ? "new-password" : "current-password"}
+              autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="mt-1 w-full rounded-lg border border-gray-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
-              minLength={isSetup ? 8 : 1}
             />
           </label>
           <button
@@ -112,13 +102,7 @@ function AdminAuthCard() {
             disabled={submitting || !username || !password}
             className="inline-flex h-11 w-full items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-[#383838] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {submitting
-              ? isSetup
-                ? "Creating account..."
-                : "Signing in..."
-              : isSetup
-                ? "Create account"
-                : "Sign in"}
+            {submitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
 

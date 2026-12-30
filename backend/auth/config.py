@@ -8,6 +8,7 @@ from pathlib import Path
 from auth.store import (
     AdminAccount,
     load_account,
+    parse_account_json,
     resolve_credentials_path,
 )
 from config import load_app_env
@@ -20,15 +21,17 @@ DEFAULT_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
 @dataclass(frozen=True)
 class AuthSettings:
     credentials_path: Path
+    account_json: str
     session_max_age_seconds: int
     cookie_secure: bool | None
 
     def load_account(self) -> AdminAccount | None:
-        return load_account(self.credentials_path)
-
-    @property
-    def setup_required(self) -> bool:
-        return not self.credentials_path.is_file()
+        from_file = load_account(self.credentials_path)
+        if from_file is not None:
+            return from_file
+        if self.account_json:
+            return parse_account_json(self.account_json)
+        return None
 
 
 def _env(environ: Mapping[str, str], key: str) -> str:
@@ -56,10 +59,11 @@ def _parse_positive_int(raw: str, default: int) -> int:
 
 
 def load_auth_settings(environ: Mapping[str, str] | None = None) -> AuthSettings:
-    """Read optional cookie settings and the admin-account file path."""
+    """Read optional cookie settings, account file path, and injected JSON."""
     env = os.environ if environ is None else environ
     return AuthSettings(
         credentials_path=resolve_credentials_path(_env(env, "AUTH_CREDENTIALS_PATH")),
+        account_json=_env(env, "ADMIN_ACCOUNT_JSON"),
         session_max_age_seconds=_parse_positive_int(
             _env(env, "AUTH_SESSION_MAX_AGE_SECONDS"),
             DEFAULT_SESSION_MAX_AGE_SECONDS,

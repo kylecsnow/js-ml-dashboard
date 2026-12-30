@@ -120,16 +120,25 @@ LANGSMITH_API_KEY=your_key_here
 
 ### Admin login (optional)
 
-The site is guest-mode by default. There is no Sign in link in the UI. To create
-the sole admin account, open `/admin` directly (for example
-[http://localhost:8777/admin](http://localhost:8777/admin)). The first visit
-asks for a username and password; later visits are a normal login. The hashed
-account is stored in `backend/data/admin.json` (gitignored). Delete that file
-to reset the account.
+The site is guest-mode by default. There is no Sign in link in the UI, and
+`/admin` never offers a “create account” form. Provision the account yourself,
+then sign in at [http://localhost:8777/admin](http://localhost:8777/admin).
 
-A container rebuild without a volume for `backend/data` also resets the
-account, so create it once after deploy. `docker compose` already mounts that
-directory.
+From `backend/`:
+
+```bash
+python -m auth.create_admin --username kyle
+```
+
+That writes `backend/data/admin.json` (gitignored) and prints the same JSON to
+stdout. Delete the file and rerun the command to choose a new username and
+password. `docker compose` mounts `backend/data`, so local containers reuse
+that file.
+
+On AWS App Runner the container disk is empty after each deploy. Paste that
+printed JSON into Secrets Manager, then set the App Runner environment variable
+`ADMIN_ACCOUNT_JSON` to the secret (same three keys: `username`,
+`password_hash`, `session_secret`). Do not put the raw password in the secret.
 
 To lock already-wired features without code changes:
 

@@ -21,13 +21,11 @@ export interface AuthContextValue {
   authenticated: boolean;
   isAdmin: boolean;
   isLoading: boolean;
-  setupRequired: boolean;
   user: AuthUser | null;
   features: Record<string, boolean>;
   can: (feature?: string) => boolean;
   refresh: () => Promise<void>;
   login: (username: string, password: string) => Promise<string | null>;
-  setup: (username: string, password: string) => Promise<string | null>;
   logout: () => Promise<void>;
 }
 
@@ -50,7 +48,6 @@ function sessionFromPayload(data: Partial<AuthSession>): AuthSession {
     mode: authenticated ? "authenticated" : "guest",
     authenticated,
     is_admin: Boolean(data.is_admin),
-    setup_required: Boolean(data.setup_required),
     user: data.user ?? null,
     features: {
       ...DEFAULT_GUEST_FEATURES,
@@ -69,13 +66,11 @@ const DEFAULT_CONTEXT: AuthContextValue = {
   authenticated: false,
   isAdmin: false,
   isLoading: false,
-  setupRequired: true,
   user: null,
   features: { ...DEFAULT_GUEST_FEATURES },
   can: buildCan(false, { ...DEFAULT_GUEST_FEATURES }),
   refresh: async () => {},
   login: async () => null,
-  setup: async () => null,
   logout: async () => {},
 };
 
@@ -119,44 +114,24 @@ export function AuthProvider({
     void refresh();
   }, [refresh, skipInitialFetch]);
 
-  const postCredentials = useCallback(
-    async (
-      path: string,
-      username: string,
-      password: string,
-      fallback: string,
-    ): Promise<string | null> => {
-      try {
-        const response = await fetch(path, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, password }),
-        });
-        const data = (await response.json()) as Partial<AuthSession> & { detail?: unknown };
-        if (!response.ok) {
-          return errorFromDetail(data.detail, fallback);
-        }
-        setSession(sessionFromPayload(data));
-        return null;
-      } catch {
-        return fallback;
+  const login = useCallback(async (username: string, password: string): Promise<string | null> => {
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = (await response.json()) as Partial<AuthSession> & { detail?: unknown };
+      if (!response.ok) {
+        return errorFromDetail(data.detail, "Sign-in failed.");
       }
-    },
-    [],
-  );
-
-  const login = useCallback(
-    (username: string, password: string) =>
-      postCredentials("/api/auth/login", username, password, "Sign-in failed."),
-    [postCredentials],
-  );
-
-  const setup = useCallback(
-    (username: string, password: string) =>
-      postCredentials("/api/auth/setup", username, password, "Could not create the admin account."),
-    [postCredentials],
-  );
+      setSession(sessionFromPayload(data));
+      return null;
+    } catch {
+      return "Sign-in failed.";
+    }
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -175,16 +150,14 @@ export function AuthProvider({
       authenticated: session.authenticated,
       isAdmin: session.is_admin,
       isLoading,
-      setupRequired: session.setup_required,
       user: session.user,
       features: session.features,
       can: buildCan(session.is_admin, session.features),
       refresh,
       login,
-      setup,
       logout,
     }),
-    [session, isLoading, refresh, login, setup, logout],
+    [session, isLoading, refresh, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

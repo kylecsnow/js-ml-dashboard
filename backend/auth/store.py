@@ -38,15 +38,7 @@ def resolve_credentials_path(raw: str | None = None) -> Path:
     return DEFAULT_CREDENTIALS_PATH
 
 
-def load_account(path: Path) -> AdminAccount | None:
-    try:
-        raw = path.read_text(encoding="utf-8")
-    except OSError:
-        return None
-    try:
-        data = json.loads(raw)
-    except ValueError:
-        return None
+def parse_account_payload(data: object) -> AdminAccount | None:
     if not isinstance(data, dict):
         return None
     username = data.get("username")
@@ -66,6 +58,31 @@ def load_account(path: Path) -> AdminAccount | None:
         password_hash=password_hash,
         session_secret=session_secret,
     )
+
+
+def parse_account_json(raw: str) -> AdminAccount | None:
+    try:
+        parsed: object = json.loads(raw)
+    except ValueError:
+        return None
+    return parse_account_payload(parsed)
+
+
+def load_account(path: Path) -> AdminAccount | None:
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    return parse_account_json(raw)
+
+
+def dump_account_json(account: AdminAccount) -> str:
+    payload = {
+        "username": account.username,
+        "password_hash": account.password_hash,
+        "session_secret": account.session_secret,
+    }
+    return json.dumps(payload, indent=2, sort_keys=True) + "\n"
 
 
 def hash_password(
@@ -132,12 +149,7 @@ def create_account(path: Path, username: str, password: str) -> AdminAccount:
         password_hash=hash_password(cleaned_password),
         session_secret=secrets.token_urlsafe(32),
     )
-    payload = {
-        "username": account.username,
-        "password_hash": account.password_hash,
-        "session_secret": account.session_secret,
-    }
-    encoded = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+    encoded = dump_account_json(account)
     path.parent.mkdir(parents=True, exist_ok=True)
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
     try:
