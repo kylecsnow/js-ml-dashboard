@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "target": "es2020",
+    "incremental": false,
+    "paths": {
+      "@/*": ["../*"]
+    }
+  },
+  "include": ["../next-env.d.ts", "../vitest.setup.ts", "./**/*.ts", "./**/*.tsx"],
+  "exclude": ["../node_modules"]
+}

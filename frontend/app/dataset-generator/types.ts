@@ -29,7 +29,14 @@ export interface CoefficientTableAxisItem {
 
 export type SavedDescriptorGroup = Omit<DescriptorGroup, 'id'> & { id?: string };
 
-export type SavedFormulationDescriptorGroup = Omit<FormulationDescriptorGroup, 'id'> & { id?: string };
+export type SavedFormulationDescriptorGroup = Omit<
+  FormulationDescriptorGroup,
+  'id' | 'units' | 'required'
+> & {
+  id?: string;
+  units?: string;
+  required?: boolean;
+};
 
 export type FormulationGroupConfig = Omit<FormulationGroup, 'id' | 'ingredients'> & {
   id?: string;
