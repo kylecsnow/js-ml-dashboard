@@ -50,13 +50,13 @@ const SchemaToolbar = ({
             ) : (
               savedSchemas.map(schema => (
                 <div
-                  key={schema.id}
-                  className="flex items-center justify-between p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                key={schema.id}
+                className="flex items-center justify-between p-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
                 >
                   <button
                     onClick={() => onLoadSchema(schema)}
                     className="flex-1 text-left text-sm truncate"
-                  >
+                    >
                     {schema.name}
                   </button>
                   <AdminOnly feature="schemas.write">
@@ -89,6 +89,16 @@ const SchemaToolbar = ({
           </div>
         )}
       </div>
+
+      <AdminOnly>
+        <button
+          type="button"
+          className="px-4 py-2 bg-slate-800 text-white rounded hover:bg-slate-900"
+        >
+          [ADMIN] test models on this dataset
+        </button>
+      </AdminOnly>
+
     </div>
   );
 };

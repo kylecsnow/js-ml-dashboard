@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { AuthProvider } from '../../app/contexts/AuthContext';
+import { GUEST_SESSION, type AuthSession } from '../../app/auth/policy';
 import DatasetGeneratorPage from '../../app/dataset-generator/page';
 import type { SavedSchemaEntry } from '../../app/dataset-generator/types';
 
@@ -22,6 +24,34 @@ vi.mock('../../app/components/Sidebar', () => ({
 vi.mock('../../app/components/dataset-generator/ChatSidebar', () => ({
   default: () => null,
 }));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/dataset-generator',
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+const ADMIN_SESSION: AuthSession = {
+  mode: 'authenticated',
+  authenticated: true,
+  is_admin: true,
+  user: { role: 'admin', name: 'kyle' },
+  features: {
+    'admin.page': true,
+    'schemas.write': true,
+  },
+};
+
+function renderPage(session?: AuthSession) {
+  if (!session) {
+    return render(<DatasetGeneratorPage />);
+  }
+  return render(
+    <AuthProvider initialSession={session} skipInitialFetch>
+      <DatasetGeneratorPage />
+    </AuthProvider>,
+  );
+}
 
 const schema: SavedSchemaEntry = {
   id: 1,
@@ -152,5 +182,14 @@ describe('DatasetGeneratorPage', () => {
     expect(body.general_inputs[0].name).toBe('Cure Temperature');
     expect(body.outputs[0].name).toBe('Tensile Strength');
     expect(body.coefs).toEqual([[0.1, 0.7]]);
+  });
+
+  it('hides the admin placeholder from guests and shows it to signed-in admins', () => {
+    const { unmount } = renderPage(GUEST_SESSION);
+    expect(screen.queryByRole('button', { name: 'Admin placeholder' })).not.toBeInTheDocument();
+    unmount();
+
+    renderPage(ADMIN_SESSION);
+    expect(screen.getByRole('button', { name: 'Admin placeholder' })).toBeInTheDocument();
   });
 });

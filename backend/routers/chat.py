@@ -1,9 +1,8 @@
-from fastapi import APIRouter, Body, Depends, HTTPException
-from langsmith import traceable
 from typing import Any
 
-from auth.dependencies import require_feature
-from auth.session import AuthUser
+from fastapi import APIRouter, Body, HTTPException
+from langsmith import traceable
+
 from chat.chat_agent import chat_api_key_error, run_dataset_generator_chat
 
 router = APIRouter()
@@ -13,7 +12,6 @@ router = APIRouter()
 @traceable(name="dataset-generator-chat")
 async def chat_dataset_generator(
     body: dict = Body(...),
-    _: AuthUser | None = Depends(require_feature("chat.dataset_generator")),
 ) -> dict[str, Any]:
     api_key_error = chat_api_key_error()
     if api_key_error:

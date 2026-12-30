@@ -1,6 +1,9 @@
 """Central feature access policy for guest vs admin gating.
 
-Flip a feature's access level to ``"admin"`` here (or add its key to the
+This is the rulebook that ``require_feature(...)`` reads to decide whether a
+request may use an API route: guest-allowed keys pass, admin-only keys reject guests.
+
+Change a feature's access level to ``"admin"`` here (or add its key to the
 ``AUTH_ADMIN_ONLY_FEATURES`` environment variable) to lock both the backend
 endpoint dependency and any matching frontend ``<AdminOnly>`` / ``<AdminPageGate>``
 controls at once.
@@ -33,11 +36,6 @@ FEATURE_POLICIES: tuple[FeaturePolicy, ...] = (
         key="schemas.write",
         access="guest",
         description="Create, rename, and delete saved Dataset Generator schemas.",
-    ),
-    FeaturePolicy(
-        key="chat.dataset_generator",
-        access="guest",
-        description="Send prompts to the Dataset Generator AI assistant.",
     ),
 )
 

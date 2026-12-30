@@ -21,7 +21,6 @@ export interface AuthSession {
 export const DEFAULT_GUEST_FEATURES: Readonly<Record<string, boolean>> = {
   'admin.page': false,
   'schemas.write': true,
-  'chat.dataset_generator': true,
 };
 
 export const GUEST_SESSION: AuthSession = {

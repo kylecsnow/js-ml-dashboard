@@ -143,7 +143,7 @@ printed JSON into Secrets Manager, then set the App Runner environment variable
 To lock already-wired features without code changes:
 
 ```bash
-AUTH_ADMIN_ONLY_FEATURES=schemas.write,chat.dataset_generator
+AUTH_ADMIN_ONLY_FEATURES=schemas.write
 ```
 
 

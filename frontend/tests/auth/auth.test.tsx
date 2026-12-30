@@ -58,7 +58,6 @@ const ADMIN_SESSION: AuthSession = {
   features: {
     'admin.page': true,
     'schemas.write': true,
-    'chat.dataset_generator': true,
   },
 };
 
