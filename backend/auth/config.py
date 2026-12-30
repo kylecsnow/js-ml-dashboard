@@ -1,9 +1,15 @@
-"""Configuration loading for admin passphrase login and session cookies."""
+"""Configuration loading for admin login and session cookies."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
 import os
+from pathlib import Path
 
+from auth.store import (
+    AdminAccount,
+    load_account,
+    resolve_credentials_path,
+)
 from config import load_app_env
 
 load_app_env()
@@ -13,14 +19,16 @@ DEFAULT_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7
 
 @dataclass(frozen=True)
 class AuthSettings:
-    admin_password: str
-    session_secret: str
+    credentials_path: Path
     session_max_age_seconds: int
     cookie_secure: bool | None
 
+    def load_account(self) -> AdminAccount | None:
+        return load_account(self.credentials_path)
+
     @property
-    def login_configured(self) -> bool:
-        return bool(self.admin_password and self.session_secret)
+    def setup_required(self) -> bool:
+        return not self.credentials_path.is_file()
 
 
 def _env(environ: Mapping[str, str], key: str) -> str:
@@ -48,11 +56,10 @@ def _parse_positive_int(raw: str, default: int) -> int:
 
 
 def load_auth_settings(environ: Mapping[str, str] | None = None) -> AuthSettings:
-    """Read passphrase-login configuration from environment variables."""
+    """Read optional cookie settings and the admin-account file path."""
     env = os.environ if environ is None else environ
     return AuthSettings(
-        admin_password=_env(env, "ADMIN_PASSWORD"),
-        session_secret=_env(env, "AUTH_SESSION_SECRET"),
+        credentials_path=resolve_credentials_path(_env(env, "AUTH_CREDENTIALS_PATH")),
         session_max_age_seconds=_parse_positive_int(
             _env(env, "AUTH_SESSION_MAX_AGE_SECONDS"),
             DEFAULT_SESSION_MAX_AGE_SECONDS,

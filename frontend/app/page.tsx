@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useModel } from './contexts/ModelContext';
 import AsciiFlowBackground from './components/AsciiFlowBackground';
-import AuthCornerLink from './components/auth/AuthCornerLink';
 
 const DEFAULT_MODEL = 'pharma-tablets_RF';
 
@@ -122,7 +121,6 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <AuthCornerLink />
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { useAuth } from "../contexts/AuthContext";
 export interface UseAdminActionOptions {
   /** Optional named policy key from `backend/auth/policy.py`. Omit to require admin. */
   feature?: string;
-  /** What to do if a guest invokes `run()`: ignore, redirect to `/login`, or run a callback. */
+  /** What to do if a guest invokes `run()`: ignore, redirect to `/admin`, or run a callback. */
   onDenied?: "noop" | "redirect" | (() => void);
   deniedMessage?: string;
 }

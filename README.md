@@ -118,16 +118,18 @@ LANGSMITH_TRACING="true"
 LANGSMITH_API_KEY=your_key_here
 ```
 
-### Admin passphrase (optional)
+### Admin login (optional)
 
-The site is guest-mode by default. To unlock admin-only pages and actions, set both:
+The site is guest-mode by default. There is no Sign in link in the UI. To create
+the sole admin account, open `/admin` directly (for example
+[http://localhost:8777/admin](http://localhost:8777/admin)). The first visit
+asks for a username and password; later visits are a normal login. The hashed
+account is stored in `backend/data/admin.json` (gitignored). Delete that file
+to reset the account.
 
-```bash
-ADMIN_PASSWORD=choose-a-long-passphrase
-AUTH_SESSION_SECRET=a-separate-random-32-byte-secret
-```
-
-`AUTH_SESSION_SECRET` signs the session cookie; do not reuse the passphrase. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Then sign in from the quiet "Sign in" link on the homepage.
+A container rebuild without a volume for `backend/data` also resets the
+account, so create it once after deploy. `docker compose` already mounts that
+directory.
 
 To lock already-wired features without code changes:
 

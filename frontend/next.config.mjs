@@ -4,6 +4,15 @@ const nextConfig = {
     experimental: {
         proxyTimeout: 180_000,  // in milliseconds
     },
+    async redirects() {
+      return [
+        {
+          source: '/login',
+          destination: '/admin',
+          permanent: false,
+        },
+      ];
+    },
     async rewrites() {
       return [
         {

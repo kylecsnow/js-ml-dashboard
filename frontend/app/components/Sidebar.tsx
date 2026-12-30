@@ -25,7 +25,7 @@ type NavItem = {
 };
 
 type NavSection = {
-  id: 'ml-dashboard' | 'bonus' | 'admin';
+  id: 'ml-dashboard' | 'bonus';
   label: string;
   adminOnly?: boolean;
   feature?: string;
@@ -110,25 +110,11 @@ const NAV_SECTIONS: readonly NavSection[] = [
       },
     ],
   },
-  {
-    id: 'admin',
-    label: 'Admin',
-    feature: 'admin.page',
-    items: [
-      {
-        href: '/admin',
-        label: 'Access & Session',
-        tooltip: 'Inspect the current admin session and active feature access policies.',
-        feature: 'admin.page',
-      },
-    ],
-  },
 ];
 
 const DEFAULT_OPEN_SECTIONS: Record<NavSection['id'], boolean> = {
   'ml-dashboard': true,
   bonus: true,
-  admin: true,
 };
 
 function isActivePath(href: string, pathName: string) {
@@ -376,7 +362,7 @@ export default function Sidebar() {
 
           {authenticated && user && (
             <div className="mt-6 border-t border-black/10 pt-3 text-xs text-neutral-700">
-              <p className="truncate font-medium text-neutral-900">Admin</p>
+              <p className="truncate font-medium text-neutral-900">{user.name}</p>
               <button
                 type="button"
                 onClick={() => void logout()}

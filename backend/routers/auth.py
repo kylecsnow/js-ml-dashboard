@@ -1,8 +1,9 @@
-"""Passphrase login, logout, session, and admin status endpoints."""
+"""Admin setup, login, logout, session, and status endpoints."""
 
 from typing import Any
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field
 
 from auth.config import AuthSettings
 from auth.dependencies import get_auth_settings, get_current_user, require_admin
@@ -11,10 +12,20 @@ from auth.session import (
     AuthUser,
     SESSION_COOKIE_NAME,
     create_session_token,
-    password_matches,
+)
+from auth.store import (
+    AccountExistsError,
+    InvalidCredentialsError,
+    create_account,
+    verify_login,
 )
 
 router = APIRouter()
+
+
+class AuthCredentials(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
 
 
 def _is_https_request(request: Request, settings: AuthSettings) -> bool:
@@ -31,10 +42,30 @@ def _session_payload(user: AuthUser | None, settings: AuthSettings) -> dict[str,
         "mode": "authenticated" if user is not None else "guest",
         "authenticated": user is not None,
         "is_admin": user.is_admin if user is not None else False,
-        "login_configured": settings.login_configured,
+        "setup_required": settings.setup_required,
         "user": user.to_public_dict() if user is not None else None,
         "features": evaluate_features(user),
     }
+
+
+def _set_session_cookie(
+    request: Request,
+    response: Response,
+    user: AuthUser,
+    settings: AuthSettings,
+    secret: str,
+) -> None:
+    token = create_session_token(user, secret, settings.session_max_age_seconds)
+    response.headers["Cache-Control"] = "no-store"
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        max_age=settings.session_max_age_seconds,
+        httponly=True,
+        samesite="lax",
+        secure=_is_https_request(request, settings),
+        path="/",
+    )
 
 
 @router.get("/api/auth/me")
@@ -47,45 +78,59 @@ async def auth_me(
     return _session_payload(user, settings)
 
 
+@router.post("/api/auth/setup")
+async def auth_setup(
+    request: Request,
+    response: Response,
+    body: AuthCredentials,
+    settings: AuthSettings = Depends(get_auth_settings),
+) -> dict[str, Any]:
+    if not settings.setup_required:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Admin account already exists.",
+        )
+    try:
+        account = create_account(
+            settings.credentials_path, body.username, body.password
+        )
+    except InvalidCredentialsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except AccountExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Admin account already exists.",
+        ) from exc
+
+    user = AuthUser(role="admin", name=account.username)
+    _set_session_cookie(request, response, user, settings, account.session_secret)
+    return _session_payload(user, settings)
+
+
 @router.post("/api/auth/login")
 async def auth_login(
     request: Request,
     response: Response,
-    body: dict[str, Any] = Body(...),
+    body: AuthCredentials,
     settings: AuthSettings = Depends(get_auth_settings),
 ) -> dict[str, Any]:
-    if not settings.login_configured:
+    account = settings.load_account()
+    if account is None:
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Admin sign-in is not configured.",
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Create an admin account first.",
         )
-
-    submitted = body.get("password")
-    if not isinstance(submitted, str) or not submitted:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Password is required.",
-        )
-    if not password_matches(submitted, settings.admin_password):
+    if not verify_login(body.username, body.password, account):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect password.",
+            detail="Incorrect username or password.",
         )
 
-    user = AuthUser(role="admin")
-    token = create_session_token(
-        user, settings.session_secret, settings.session_max_age_seconds
-    )
-    response.headers["Cache-Control"] = "no-store"
-    response.set_cookie(
-        key=SESSION_COOKIE_NAME,
-        value=token,
-        max_age=settings.session_max_age_seconds,
-        httponly=True,
-        samesite="lax",
-        secure=_is_https_request(request, settings),
-        path="/",
-    )
+    user = AuthUser(role="admin", name=account.username)
+    _set_session_cookie(request, response, user, settings, account.session_secret)
     return _session_payload(user, settings)
 
 

@@ -27,7 +27,7 @@ FEATURE_POLICIES: tuple[FeaturePolicy, ...] = (
     FeaturePolicy(
         key="admin.page",
         access="admin",
-        description="Access the /admin console page and /api/admin/status endpoint.",
+        description="Access the hidden /admin page and /api/admin/status endpoint.",
     ),
     FeaturePolicy(
         key="schemas.write",

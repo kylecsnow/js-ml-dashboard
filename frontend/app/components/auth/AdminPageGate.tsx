@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { buildLoginHref } from "../../auth/policy";
 import { useAuth } from "../../contexts/AuthContext";
 
 export interface AdminPageGateProps {
@@ -22,11 +20,10 @@ export interface AdminPageGateProps {
 export default function AdminPageGate({
   feature,
   title = "Admin access required",
-  description = "This page is not available in guest mode. Sign in to continue.",
+  description = "This page is not available in guest mode.",
   children,
 }: AdminPageGateProps) {
   const { can, isLoading } = useAuth();
-  const pathname = usePathname();
 
   if (isLoading) {
     return (
@@ -52,20 +49,12 @@ export default function AdminPageGate({
           <h1 className="text-2xl font-semibold tracking-tight text-slate-800">{title}</h1>
           <p className="text-sm text-slate-600">{description}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={buildLoginHref(pathname)}
-            className="inline-flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-colors hover:bg-[#383838]"
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex h-10 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
-          >
-            Continue as guest
-          </Link>
-        </div>
+        <Link
+          href="/"
+          className="inline-flex h-10 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+        >
+          Continue as guest
+        </Link>
       </div>
     </div>
   );

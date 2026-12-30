@@ -13,7 +13,7 @@ export interface AdminOnlyProps {
    * How to render for guests:
    * - `hide` (default): render `fallback` or nothing.
    * - `disable`: render visibly disabled with a tooltip.
-   * - `lock`: render a quiet link to `/login?next=<currentPath>`.
+   * - `lock`: render a quiet link to `/admin?next=<currentPath>`.
    */
   mode?: "hide" | "disable" | "lock";
   lockedLabel?: string;

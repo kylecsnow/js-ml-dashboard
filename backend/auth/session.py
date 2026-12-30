@@ -127,15 +127,6 @@ def verify_session_token(
     return AuthUser(role="admin", name=name)
 
 
-def password_matches(submitted: str, expected: str) -> bool:
-    """Constant-time compare after hashing so length does not leak."""
-    if not expected:
-        return False
-    submitted_digest = hashlib.sha256(submitted.encode("utf-8")).digest()
-    expected_digest = hashlib.sha256(expected.encode("utf-8")).digest()
-    return hmac.compare_digest(submitted_digest, expected_digest)
-
-
 def sanitize_next_path(raw: str | None) -> str:
     """Allow only relative internal redirect targets."""
     if not raw:

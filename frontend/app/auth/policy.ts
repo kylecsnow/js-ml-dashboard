@@ -9,7 +9,7 @@ export interface AuthSession {
   mode: 'guest' | 'authenticated';
   authenticated: boolean;
   is_admin: boolean;
-  login_configured: boolean;
+  setup_required: boolean;
   user: AuthUser | null;
   features: Record<string, boolean>;
 }
@@ -29,7 +29,7 @@ export const GUEST_SESSION: AuthSession = {
   mode: 'guest',
   authenticated: false,
   is_admin: false,
-  login_configured: false,
+  setup_required: true,
   user: null,
   features: { ...DEFAULT_GUEST_FEATURES },
 };
@@ -47,8 +47,8 @@ export function sanitizeNextPath(raw: string | null | undefined): string {
 
 export function buildLoginHref(nextPath?: string | null): string {
   const safe = sanitizeNextPath(nextPath);
-  if (safe === '/' || safe === '/login') {
-    return '/login';
+  if (safe === '/' || safe === '/admin' || safe === '/login') {
+    return '/admin';
   }
-  return `/login?next=${encodeURIComponent(safe)}`;
+  return `/admin?next=${encodeURIComponent(safe)}`;
 }

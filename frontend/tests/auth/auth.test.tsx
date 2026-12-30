@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { AuthProvider } from '../../app/contexts/AuthContext';
@@ -12,9 +12,8 @@ import {
 import { useAdminAction } from '../../app/auth/useAdminAction';
 import AdminOnly from '../../app/components/auth/AdminOnly';
 import AdminPageGate from '../../app/components/auth/AdminPageGate';
-import AuthCornerLink from '../../app/components/auth/AuthCornerLink';
 import Sidebar from '../../app/components/Sidebar';
-import LoginPage from '../../app/login/page';
+import AdminPage from '../../app/admin/page';
 
 const navMock = vi.hoisted(() => ({
   pathname: '/overview',
@@ -54,8 +53,8 @@ const ADMIN_SESSION: AuthSession = {
   mode: 'authenticated',
   authenticated: true,
   is_admin: true,
-  login_configured: true,
-  user: { role: 'admin', name: 'Admin' },
+  setup_required: false,
+  user: { role: 'admin', name: 'kyle' },
   features: {
     'admin.page': true,
     'schemas.write': true,
@@ -65,7 +64,7 @@ const ADMIN_SESSION: AuthSession = {
 
 const CONFIGURED_GUEST: AuthSession = {
   ...GUEST_SESSION,
-  login_configured: true,
+  setup_required: false,
 };
 
 function renderWithAuth(ui: ReactNode, session: AuthSession = GUEST_SESSION) {
@@ -83,8 +82,9 @@ describe('auth policy helpers', () => {
     expect(sanitizeNextPath('//evil.example')).toBe('/');
     expect(sanitizeNextPath('https://evil.example')).toBe('/');
     expect(sanitizeNextPath('/\\evil.example')).toBe('/');
-    expect(buildLoginHref('/admin')).toBe('/login?next=%2Fadmin');
-    expect(buildLoginHref('/')).toBe('/login');
+    expect(buildLoginHref('/admin')).toBe('/admin');
+    expect(buildLoginHref('/')).toBe('/admin');
+    expect(buildLoginHref('/overview')).toBe('/admin?next=%2Foverview');
   });
 });
 
@@ -114,7 +114,7 @@ describe('AdminOnly and useAdminAction', () => {
     expect(screen.getByTitle('Admin sign-in required')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('link', { name: 'Sign in to edit' })).toHaveAttribute(
       'href',
-      '/login?next=%2Fdataset-generator',
+      '/admin?next=%2Fdataset-generator',
     );
     unmount();
 
@@ -153,7 +153,7 @@ describe('AdminOnly and useAdminAction', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(spy).not.toHaveBeenCalled();
-    expect(navMock.push).toHaveBeenCalledWith('/login?next=%2Fdataset-generator');
+    expect(navMock.push).toHaveBeenCalledWith('/admin?next=%2Fdataset-generator');
     unmount();
 
     renderWithAuth(<ActionProbe />, ADMIN_SESSION);
@@ -183,10 +183,8 @@ describe('AdminPageGate', () => {
 
     expect(mountSpy).not.toHaveBeenCalled();
     expect(screen.getByText('Admin access required')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
-      'href',
-      '/login?next=%2Fadmin',
-    );
+    expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Continue as guest' })).toHaveAttribute('href', '/');
   });
 
   it('renders restricted page content for admins', () => {
@@ -201,43 +199,30 @@ describe('AdminPageGate', () => {
   });
 });
 
-describe('AuthCornerLink and Sidebar admin filtering', () => {
+describe('Sidebar admin filtering', () => {
   beforeEach(() => {
     navMock.pathname = '/overview';
     localStorage.clear();
   });
 
-  it('renders a subtle Sign in link for guests and admin status for admins', () => {
-    const { unmount } = renderWithAuth(<AuthCornerLink />, GUEST_SESSION);
-    expect(screen.getByRole('link', { name: 'Admin sign in' })).toHaveAttribute('href', '/login');
-    unmount();
-
-    renderWithAuth(<AuthCornerLink />, ADMIN_SESSION);
-    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin');
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
-  });
-
-  it('reveals the Admin sidebar section only to admins', () => {
+  it('does not advertise /admin in the sidebar for guests or admins', () => {
     const { unmount } = renderWithAuth(<Sidebar />, GUEST_SESSION);
     const guestNav = screen.getByRole('navigation', { name: 'Sidebar', hidden: true });
-    expect(
-      within(guestNav).queryByRole('link', { name: /Access & Session/, hidden: true }),
-    ).not.toBeInTheDocument();
+    expect(within(guestNav).queryByRole('link', { name: /Access & Session/, hidden: true })).not.toBeInTheDocument();
+    expect(within(guestNav).queryByRole('link', { name: /^Admin$/, hidden: true })).not.toBeInTheDocument();
     unmount();
 
     renderWithAuth(<Sidebar />, ADMIN_SESSION);
     const nav = screen.getByRole('navigation', { name: 'Sidebar', hidden: true });
-    expect(within(nav).getByRole('link', { name: /Access & Session/, hidden: true })).toHaveAttribute(
-      'href',
-      '/admin',
-    );
+    expect(within(nav).queryByRole('link', { name: /Access & Session/, hidden: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
   });
 });
 
-describe('LoginPage', () => {
+describe('AdminPage', () => {
   beforeEach(() => {
-    navMock.pathname = '/login';
-    navMock.searchParams = new URLSearchParams('next=/admin');
+    navMock.pathname = '/admin';
+    navMock.searchParams = new URLSearchParams('next=/overview');
     navMock.push.mockReset();
   });
 
@@ -246,41 +231,57 @@ describe('LoginPage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows setup guidance when sign-in is not configured', () => {
-    renderWithAuth(<LoginPage />, GUEST_SESSION);
-    expect(screen.getByText(/Admin sign-in is not configured/i)).toBeInTheDocument();
+  it('shows the first-run create-account form when no admin exists', () => {
+    renderWithAuth(<AdminPage />, GUEST_SESSION);
+    expect(screen.getByRole('heading', { name: 'Create admin account' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument();
   });
 
-  it('submits the passphrase and redirects on success', async () => {
+  it('submits username and password and stays on /admin when next is /admin', async () => {
     const user = userEvent.setup();
+    navMock.searchParams = new URLSearchParams();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
+      vi.fn(async (input: RequestInfo) => {
+        const url = String(input);
+        if (url.includes('/api/admin/status')) {
+          return new Response(
+            JSON.stringify({
+              user: { role: 'admin', name: 'kyle' },
+              policies: [{ key: 'admin.page', access: 'admin', description: 'Admin page' }],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        return new Response(
           JSON.stringify({
             mode: 'authenticated',
             authenticated: true,
             is_admin: true,
-            login_configured: true,
-            user: { role: 'admin', name: 'Admin' },
+            setup_required: false,
+            user: { role: 'admin', name: 'kyle' },
             features: ADMIN_SESSION.features,
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      ),
+        );
+      }),
     );
 
-    renderWithAuth(<LoginPage />, CONFIGURED_GUEST);
-    await user.type(screen.getByLabelText('Admin passphrase'), 'correct-horse-battery');
+    renderWithAuth(<AdminPage />, CONFIGURED_GUEST);
+    await user.type(screen.getByLabelText('Username'), 'kyle');
+    await user.type(screen.getByLabelText('Password'), 'correct-horse-battery');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(
       '/api/auth/login',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ password: 'correct-horse-battery' }),
+        body: JSON.stringify({ username: 'kyle', password: 'correct-horse-battery' }),
       }),
     );
-    expect(navMock.push).toHaveBeenCalledWith('/admin');
+    expect(navMock.push).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Access Control & Session' })).toBeInTheDocument();
+    });
   });
 });

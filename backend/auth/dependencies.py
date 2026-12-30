@@ -7,21 +7,28 @@ from fastapi import Depends, HTTPException, Request, status
 from auth.config import AuthSettings, load_auth_settings
 from auth.policy import is_feature_allowed
 from auth.session import AuthUser, SESSION_COOKIE_NAME, verify_session_token
+from auth.store import AdminAccount
 
 
 def get_auth_settings() -> AuthSettings:
     return load_auth_settings()
 
 
+def get_admin_account(
+    settings: AuthSettings = Depends(get_auth_settings),
+) -> AdminAccount | None:
+    return settings.load_account()
+
+
 def get_current_user(
     request: Request,
-    settings: AuthSettings = Depends(get_auth_settings),
+    account: AdminAccount | None = Depends(get_admin_account),
 ) -> AuthUser | None:
     """Return the signed-in admin, or None in guest mode."""
     token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token or not settings.session_secret:
+    if not token or account is None:
         return None
-    return verify_session_token(token, settings.session_secret)
+    return verify_session_token(token, account.session_secret)
 
 
 def require_admin(

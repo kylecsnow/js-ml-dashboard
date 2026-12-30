@@ -47,6 +47,7 @@ COPY backend/molecule_viz.py ./
 COPY backend/datasets/ ./datasets/
 COPY backend/models/ ./models/
 COPY backend/routers/ ./routers/
+RUN mkdir -p /app/backend/data
 
 WORKDIR /app
 RUN uv sync --python 3.11 --extra cpu --no-dev
