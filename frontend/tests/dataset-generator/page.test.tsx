@@ -185,11 +185,12 @@ describe('DatasetGeneratorPage', () => {
   });
 
   it('hides the admin placeholder from guests and shows it to signed-in admins', () => {
+    const name = '[ADMIN] test models on this dataset';
     const { unmount } = renderPage(GUEST_SESSION);
-    expect(screen.queryByRole('button', { name: 'Admin placeholder' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     unmount();
 
     renderPage(ADMIN_SESSION);
-    expect(screen.getByRole('button', { name: 'Admin placeholder' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
   });
 });
