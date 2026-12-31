@@ -8,6 +8,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import MenuIcon from '@mui/icons-material/Menu';
 import SidebarTooltip from './SidebarTooltip';
+import { useAuth } from '../contexts/AuthContext';
 
 const MIN_SIDEBAR_WIDTH = 180;
 const DEFAULT_SIDEBAR_WIDTH = 256;
@@ -17,11 +18,17 @@ type NavItem = {
   href: string;
   label: string;
   tooltip: string;
+  /** Flag a page as admin-only so it is hidden in guest mode. */
+  adminOnly?: boolean;
+  /** Optional feature key from `backend/auth/policy.py`. */
+  feature?: string;
 };
 
 type NavSection = {
   id: 'ml-dashboard' | 'bonus';
   label: string;
+  adminOnly?: boolean;
+  feature?: string;
   items: readonly NavItem[];
 };
 
@@ -134,6 +141,7 @@ const TOGGLE_TAB_CLASS =
 
 export default function Sidebar() {
   const pathName = usePathname();
+  const { can } = useAuth();
   const [width, setWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -234,6 +242,19 @@ export default function Sidebar() {
     });
   };
 
+  const isNavAllowed = (entry: { adminOnly?: boolean; feature?: string }) => {
+    if (entry.feature) return can(entry.feature);
+    if (entry.adminOnly) return can();
+    return true;
+  };
+
+  const visibleSections = NAV_SECTIONS.filter(isNavAllowed)
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(isNavAllowed),
+    }))
+    .filter((section) => section.items.length > 0);
+
   return (
     <>
       {!mobileOpen && (
@@ -309,7 +330,7 @@ export default function Sidebar() {
             <NavLink item={HOME_ITEM} active={isActivePath(HOME_ITEM.href, pathName)} />
             <NavLink item={ABOUT_ITEM} active={isActivePath(ABOUT_ITEM.href, pathName)} />
 
-            {NAV_SECTIONS.map((section) => {
+            {visibleSections.map((section) => {
               const isOpen = openSections[section.id];
               const panelId = `sidebar-section-${section.id}`;
               return (

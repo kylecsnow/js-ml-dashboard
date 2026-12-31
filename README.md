@@ -118,6 +118,34 @@ LANGSMITH_TRACING="true"
 LANGSMITH_API_KEY=your_key_here
 ```
 
+### Admin login (optional)
+
+The site is guest-mode by default. There is no Sign in link in the UI, and
+`/admin` never offers a “create account” form. Provision the account yourself,
+then sign in at [http://localhost:8777/admin](http://localhost:8777/admin).
+
+From `backend/`:
+
+```bash
+python -m auth.create_admin --username kyle
+```
+
+That writes `backend/admin.json` (gitignored) and prints the same JSON to
+stdout. Delete the file and rerun the command to choose a new username and
+password. For `docker compose`, put that JSON in `ADMIN_ACCOUNT_JSON` (same as
+production) or bind-mount `./backend/admin.json` after the file exists.
+
+On AWS App Runner the container disk is empty after each deploy. Paste that
+printed JSON into Secrets Manager, then set the App Runner environment variable
+`ADMIN_ACCOUNT_JSON` to the secret (same three keys: `username`,
+`password_hash`, `session_secret`). Do not put the raw password in the secret.
+
+To lock already-wired features without code changes:
+
+```bash
+AUTH_ADMIN_ONLY_FEATURES=schemas.write
+```
+
 
 ## Deploying the app to AWS
 

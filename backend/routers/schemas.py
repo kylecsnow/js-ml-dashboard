@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from auth.dependencies import require_feature
+from auth.session import AuthUser
 from database import SessionLocal, SavedSchema
 
 logger = logging.getLogger(__name__)
@@ -37,7 +39,11 @@ async def list_schemas(db: Session = Depends(get_db)) -> dict:
 
 
 @router.post("/api/schemas", status_code=status.HTTP_201_CREATED)
-async def create_schema(body: dict = Body(...), db: Session = Depends(get_db)) -> dict:
+async def create_schema(
+    body: dict = Body(...),
+    db: Session = Depends(get_db),
+    _: AuthUser | None = Depends(require_feature("schemas.write")),
+) -> dict:
     """Create a saved schema. `config` is opaque JSON; it may include coefficientValues."""
     name = body.get("name")
     config = body.get("config")
@@ -61,7 +67,10 @@ async def create_schema(body: dict = Body(...), db: Session = Depends(get_db)) -
 
 @router.patch("/api/schemas/{schema_id}")
 async def rename_schema(
-    schema_id: int, body: dict = Body(...), db: Session = Depends(get_db)
+    schema_id: int,
+    body: dict = Body(...),
+    db: Session = Depends(get_db),
+    _: AuthUser | None = Depends(require_feature("schemas.write")),
 ) -> dict:
     name = body.get("name")
     if not name or not name.strip():
@@ -84,7 +93,9 @@ async def rename_schema(
 
 @router.delete("/api/schemas/{schema_id}")
 async def delete_schema(
-    schema_id: int, db: Session = Depends(get_db)
+    schema_id: int,
+    db: Session = Depends(get_db),
+    _: AuthUser | None = Depends(require_feature("schemas.write")),
 ) -> dict[str, str]:
     schema = db.query(SavedSchema).filter(SavedSchema.id == schema_id).first()
     if not schema:
