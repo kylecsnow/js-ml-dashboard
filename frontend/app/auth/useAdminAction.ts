@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * UI-only permission wrapper for a handler. Stops a guest click from running
+ * the action if they lack the required permission. This should not be treated 
+ * as a standalone security boundary; be sure to gate the matching API route too.
+ */
+
 import { useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { buildLoginHref } from "./policy";

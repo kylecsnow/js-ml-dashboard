@@ -21,6 +21,11 @@ export interface AdminOnlyProps {
   children: ReactNode;
 }
 
+/**
+ * Wrap a control in `<AdminOnly>` to hide, disable, or lock it for guests.
+ * This only changes what the UI shows. Pair with `Depends(require_admin)` or
+ * `Depends(require_feature(...))` on its backend API routes.
+ */
 export default function AdminOnly({
   feature,
   mode = "hide",

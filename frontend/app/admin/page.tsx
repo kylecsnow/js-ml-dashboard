@@ -192,8 +192,9 @@ function AdminConsoleContent() {
                 <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                   <h2 className="text-lg font-semibold text-slate-800">Feature Access Policies</h2>
                   <p className="mt-1 text-sm text-slate-600">
-                    Change any entry in <code className="font-mono">backend/auth/policy.py</code>{" "}
-                    or override keys with <code className="font-mono">AUTH_ADMIN_ONLY_FEATURES</code>.
+                    Access privileges required for a given feature are set in <code className="font-mono">backend/auth/policy.py</code>{" "},
+                    but they can also be overridden by the keys set in <code className="font-mono">policy.py</code> with
+                    the <code className="font-mono">AUTH_ADMIN_ONLY_FEATURES</code> environment variable.
                   </p>
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full text-left text-sm">
