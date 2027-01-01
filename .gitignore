@@ -2,6 +2,7 @@
 .cursor/
 .vscode/
 backend/chat/evals/results/
+catboost_info/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -72,7 +73,7 @@ mlflow.db-*
 mlartifacts/
 mlruns/
 
-# Datasets written by quick_dataset_eval.py. Already-tracked seed datasets
+# Datasets written by backend/quick_dataset_eval.py. Already-tracked seed datasets
 # are unaffected. Force-add a new official dataset with `git add -f`.
 backend/datasets/*_dataset.pkl
 

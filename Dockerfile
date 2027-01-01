@@ -41,6 +41,7 @@ COPY backend/chat/ ./chat/
 COPY backend/database.py ./
 COPY backend/model_registry.py ./
 COPY backend/utils.py ./
+COPY backend/formulation_sampling.py ./
 COPY backend/modeling.py ./
 COPY backend/model_training.py ./
 COPY backend/molecule_viz.py ./

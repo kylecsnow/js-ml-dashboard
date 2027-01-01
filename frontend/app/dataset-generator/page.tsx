@@ -567,7 +567,7 @@ const DatasetGeneratorPage = () => {
           <br></br>
 
           <ol className="list-decimal ml-6">
-            <li>(someday) Add the `quick_dataset_eval.py` capability to this page so a user can interactively test/tweak how much "noise" they actually want to use when generating their dataset!</li>
+            <li>(someday) Add the `backend/quick_dataset_eval.py` capability to this page so a user can interactively test/tweak how much "noise" they actually want to use when generating their dataset!</li>
             <li>(someday) Coefficients Table: Do I want to consider (or put on backlog) making table cells smaller/dynamically resizable? Because sometimes there's a lot of info to fit all in one page...</li>
             <li>(someday) Allow users to add noise to the functions generating their data, on an output-by-output level (i.e. one noise value for each output)</li>
             <li>(someday) allow users to preview rows of generated data (include interactive table somehow?)</li>
