@@ -8,7 +8,7 @@ implementation from silently regressing.
 import numpy as np
 import pytest
 
-from utils import gibbs_sample_formulation_space
+from formulation_sampling import gibbs_sample_formulation_space
 
 
 def _five_ingredient_constraints() -> list[tuple[float, float]]:

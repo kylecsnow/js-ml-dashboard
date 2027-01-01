@@ -127,7 +127,7 @@ then sign in at [http://localhost:8777/admin](http://localhost:8777/admin).
 From `backend/`:
 
 ```bash
-python -m auth.create_admin --username kyle
+python -m auth.create_admin --username <choose_your_username>
 ```
 
 That writes `backend/admin.json` (gitignored) and prints the same JSON to
